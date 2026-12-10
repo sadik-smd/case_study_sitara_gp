@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TI Sitara™ Drone GCS Portfolio Case Study: AM62L, AM625SIP & AM62P</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            ti: {
+              red: '#CC0000',
+              dark: '#A30000',
+              light: '#FEF2F2',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    /* Subtle grid pattern for hero */
+    .hero-grid {
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Interactive SVG highlight states */
+    .arch-node {
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .arch-node:hover {
+      filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.12));
+    }
+    .arch-node.highlighted rect,
+    .arch-node.highlighted path.box-bg {
+      stroke: #CC0000 !important;
+      stroke-width: 2.5px !important;
+      filter: drop-shadow(0 0 8px rgba(204, 0, 0, 0.25));
+    }
+
+    .note-card {
+      transition: all 0.2s ease;
+    }
+    .note-card.active {
+      border-color: #CC0000;
+      background-color: #FEF2F2;
+    }
+
+    /* Print / Export PDF Styling */
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+        font-size: 11pt;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-show-all {
+        display: block !important;
+      }
+      .arch-panel {
+        display: block !important;
+        page-break-inside: avoid;
+        margin-bottom: 24px !important;
+        border: 1px solid #CBD5E1 !important;
+      }
+      section {
+        page-break-inside: avoid;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg {
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-red-100 selection:text-red-900">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-4">
+        <!-- Brand / Doc Title -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-2.5 h-8 bg-[#CC0000] rounded-sm shrink-0"></div>
+          <div class="truncate">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#CC0000]">TI Sitara™ Technical Brief</div>
+            <div class="text-sm font-bold text-slate-900 truncate">Drone GCS Portfolio Case Study</div>
+          </div>
+        </div>
+
+        <!-- Section Links -->
+        <nav class="hidden md:flex items-center gap-1 text-sm font-medium text-slate-600">
+          <a href="#executive-summary" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Summary</a>
+          <a href="#platform-status" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Status</a>
+          <a href="#comparison" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Comparison</a>
+          <a href="#architectures" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Architectures</a>
+          <a href="#risks" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Risks & Licensing</a>
+          <a href="#roadmap" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Roadmap</a>
+        </nav>
+
+        <!-- Print / Export PDF Button -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            onclick="window.print()"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+            title="Print or Save as PDF (expands all 3 architectures automatically)"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+            </svg>
+            <span>Print / PDF</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
+
+    <!-- ===================================================================== -->
+    <!-- 1. HERO & EXECUTIVE SUMMARY                                           -->
+    <!-- ===================================================================== -->
+    <section id="executive-summary" class="scroll-mt-24">
+      <div class="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-6 sm:p-10 hero-grid">
+        <div class="relative z-10 max-w-4xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 border border-red-200 text-[#CC0000] text-xs font-bold uppercase tracking-wider mb-4">
+            <span class="w-2 h-2 rounded-full bg-[#CC0000]"></span>
+            Director-Level Engineering &amp; Market Readiness Review
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+            Sitara™ Linux Platform Strategy for Commercial &amp; Agricultural Drone Ground Control Stations (GCS)
+          </h1>
+          <p class="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
+            Realistic Readiness Assessment, Differentiated Tier Positioning &amp; Reference Architectures for
+            <span class="font-semibold text-slate-900">AM62L</span>,
+            <span class="font-semibold text-slate-900">AM625SIP</span>, and
+            <span class="font-semibold text-slate-900">AM62P</span>.
+          </p>
+        </div>
+
+        <!-- 4 Executive KPI / Takeaway Cards -->
+        <div class="relative z-10 mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- KPI 1 -->
+          <div class="bg-slate-50/95 border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Shared SDK Core</div>
+            <div class="mt-1.5 text-lg font-bold text-slate-900 font-mono">meta-ti-gcs</div>
+            <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+              Single Yocto layer sharing <span class="font-mono text-slate-800">mavlink-router</span>, MAVSDK, and RF/NTRIP middleware across all 3 SoCs while scaling only the UI tier.
+            </p>
+          </div>
+          <!-- KPI 2 -->
+          <div class="bg-slate-50/95 border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Price &amp; Power Span</div>
+            <div class="mt-1.5 text-lg font-bold text-slate-900">$5.50 &rarr; $21.83 <span class="text-xs font-normal text-slate-500">(1kU)</span></div>
+            <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+              ~0.4 W active (<span class="font-semibold">AM62L</span>) &rarr; 3–4 W 4K video (<span class="font-semibold">AM62P</span>) &rarr; zero-DDR SiP option (<span class="font-semibold">AM625SIP</span>, $43.99).
+            </p>
+          </div>
+          <!-- KPI 3 -->
+          <div class="bg-slate-50/95 border border-slate-200 rounded-xl p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Market Opportunity</div>
+            <div class="mt-1.5 text-lg font-bold text-slate-900">NDAA Linux Handhelds</div>
+            <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+              10+ year industrial longevity countering NXP i.MX 8M Plus/93, STM32MP25, and Rockchip RK3568/3588 in commercial &amp; agri drones.
+            </p>
+          </div>
+          <!-- KPI 4 -->
+          <div class="bg-red-50/70 border border-red-200 rounded-xl p-4">
+            <div class="text-xs font-bold uppercase tracking-wider text-[#CC0000]">Current Milestone</div>
+            <div class="mt-1.5 text-lg font-bold text-slate-900">AM62P EVM Running</div>
+            <p class="mt-1 text-xs text-slate-700 leading-relaxed">
+              QGroundControl + <span class="font-mono">mavlink-router</span> integrated on AM62P EVM; next focus is field hardware/power validation &amp; AM625SIP/AM62L tiers.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. WHERE EACH PLATFORM STANDS TODAY                                   -->
+    <!-- ===================================================================== -->
+    <section id="platform-status" class="scroll-mt-24">
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Where Each Platform Stands Today</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Candid engineering readiness, verified strengths, and hard technical constraints across our three Sitara GCS tiers.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- CARD 1: AM62P -->
+        <article class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="p-6 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                BENCH INTEGRATED
+              </span>
+              <span class="font-mono text-xs font-semibold text-slate-500">~$21.83 (1kU)</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">AM62P</h3>
+            <p class="text-sm font-semibold text-[#CC0000]">Hero Smart Video Handheld GCS</p>
+            <p class="mt-2 text-xs font-mono text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+              Quad A53 (1.4 GHz) • 2x R5F • 50 GFLOPS GPU • HW 4K H.264/H.265 Codec • Triple HD (OLDI/DSI/DPI) • TPS65224 • 3–4 W typ.
+            </p>
+          </div>
+
+          <div class="p-6 space-y-4 text-sm flex-1">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Current Status &amp; Market Sweet Spot</h4>
+              <p class="text-slate-700 leading-relaxed">
+                <strong>QGroundControl + mavlink-router</strong> already running on EVM. Strongest candidate to win smart video handhelds against NXP i.MX 8M Plus, STM32MP25, and Rockchip RK3568J.
+              </p>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Verified Strengths</h4>
+              <ul class="space-y-1.5 text-slate-700 text-xs leading-relaxed">
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span> Hardware 4K/1080p60 V4L2 decode offloads CPU &amp; cuts streaming wattage.</li>
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span> 50 GFLOPS GPU drives smooth 60 fps QGC maps &amp; HUD over Wayland/EGLFS.</li>
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span> Dual Cortex-R5F supports MCU-Only standby &amp; deterministic RC polling.</li>
+              </ul>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1">Honest Constraints</h4>
+              <ul class="space-y-1.5 text-slate-600 text-xs leading-relaxed">
+                <li class="flex gap-2"><span class="text-amber-600 font-bold">!</span> Requires external LPDDR4 + external ADC/MSPM0 for hall-effect gimbals.</li>
+                <li class="flex gap-2"><span class="text-amber-600 font-bold">!</span> No NPU (does not chase Qualcomm QCS6490 Android + ATAK + 12 TOPS tier).</li>
+                <li class="flex gap-2"><span class="text-amber-600 font-bold">!</span> HW V4L2 video latency (&lt;150 ms) &amp; 1,000-nit fanless thermal soak still pending.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- CARD 2: AM625SIP -->
+        <article class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="p-6 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                ARCHITECTURE DEFINED
+              </span>
+              <span class="font-mono text-xs font-semibold text-slate-500">~$43.99 (1kU)</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">AM625SIP</h3>
+            <p class="text-sm font-semibold text-[#CC0000]">Compact / Fast-Turn Telemetry GCS</p>
+            <p class="mt-2 text-xs font-mono text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+              Quad A53 (1.4 GHz) • &gt;8 GFLOPS GPU • 512 MB LPDDR4 (ECC) in-pkg • M4F + Dual 333 MHz PRUSS • OLDI/DPI • TPS65219
+            </p>
+          </div>
+
+          <div class="p-6 space-y-4 text-sm flex-1">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Current Status &amp; Market Sweet Spot</h4>
+              <p class="text-slate-700 leading-relaxed">
+                Next validation target (<span class="font-mono text-xs">SK-AM62-SIP</span>). Solves discrete DDR4/LPDDR4 sourcing friction and shrinks PCB footprint (13&times;13 mm) for compact telemetry controllers.
+              </p>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Verified Strengths</h4>
+              <ul class="space-y-1.5 text-slate-700 text-xs leading-relaxed">
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span> <strong>PRUSS + M4F</strong> runs out of on-chip ECC SRAM (0 MB DDR) for gimbal ADC polling &amp; inverted SBUS/CRSF failsafe with no external MCU.</li>
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span> Zero external DDR layout risk; beats NXP i.MX 93 with 3D GPU acceleration.</li>
+              </ul>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-1">Honest Constraints</h4>
+              <ul class="space-y-1.5 text-slate-600 text-xs leading-relaxed">
+                <li class="flex gap-2"><span class="text-rose-600 font-bold">!</span> Fixed <strong>512 MB RAM ceiling</strong> &amp; no HW video decoder. Full QGC over Weston will OOM.</li>
+                <li class="flex gap-2"><span class="text-rose-600 font-bold">!</span> Viable only via <strong>Weston-free EGLFS</strong> (<span class="font-mono">eglfs_kms</span>) + trimmed QGC (GStreamer OFF, zram) or GPU-accelerated LVGL/custom Qt6.</li>
+                <li class="flex gap-2"><span class="text-rose-600 font-bold">!</span> No native MIPI-DSI (OLDI/DPI only); higher silicon ASP pays off mainly in low-volume/compact builds.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <!-- CARD 3: AM62L -->
+        <article class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="p-6 border-b border-slate-100">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                LVGL SDK READY (NO-QGC)
+              </span>
+              <span class="font-mono text-xs font-semibold text-slate-500">~$5.50 (1kU)</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">AM62L</h3>
+            <p class="text-sm font-semibold text-[#CC0000]">Ultra-Low-Cost / Long-Battery 2D &amp; BYOD RC</p>
+            <p class="mt-2 text-xs font-mono text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+              Dual A53 (1.25 GHz) • No 3D GPU / No Codec • 4-ch 12-bit ADC • Single DSI/DPI • 353–451 mW active • 10.97 mW DeepSleep
+            </p>
+          </div>
+
+          <div class="p-6 space-y-4 text-sm flex-1">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Current Status &amp; Market Sweet Spot</h4>
+              <p class="text-slate-700 leading-relaxed">
+                TI LVGL demo (<span class="font-mono text-xs">ti-lvgl-demo</span>) already pre-integrated in <span class="font-mono text-xs">tisdk-default-image</span> with ADC example. Built for sub-$200 agri RC controllers or headless BYOD relays.
+              </p>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-700 mb-1">Verified Strengths</h4>
+              <ul class="space-y-1.5 text-slate-700 text-xs leading-relaxed">
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span> On-chip <strong>4-ch 12-bit ADC</strong> (~10-bit ENOB) reads dual hall-effect gimbals directly—zero external RC MCU.</li>
+                <li class="flex gap-2"><span class="text-emerald-600 font-bold">&#10003;</span> Sub-0.5 W active &amp; 10.97 mW DeepSleep (TI SDAA019A) delivers 10+ hr field battery life.</li>
+              </ul>
+            </div>
+            <div class="pt-2 border-t border-slate-100">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-1">Honest Constraints</h4>
+              <ul class="space-y-1.5 text-slate-600 text-xs leading-relaxed">
+                <li class="flex gap-2"><span class="text-rose-600 font-bold">&times;</span> <strong>QGC &amp; Mission Planner are NOT viable on-device</strong> (no 3D GPU &rarr; CPU <span class="font-mono">llvmpipe</span> unusable).</li>
+                <li class="flex gap-2"><span class="text-rose-600 font-bold">!</span> Must position strictly around <strong>LVGL 2D HUD (DRM/KMS)</strong> or headless <span class="font-mono">mavlink-router + mavlink2rest</span> BYOD relay to pilot tablets.</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. SIDE-BY-SIDE COMPARISON & COMPETITIVE POSITIONING                  -->
+    <!-- ===================================================================== -->
+    <section id="comparison" class="scroll-mt-24 space-y-8">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Portfolio Comparison &amp; Competitive Reality</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          How AM62L, AM625SIP, and AM62P complement each other across price/power tiers and where Sitara wins or trails against key competitors.
+        </p>
+      </div>
+
+      <!-- Comparison Matrix Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                <th class="py-3.5 px-4 font-semibold w-44">Parameter</th>
+                <th class="py-3.5 px-4 font-semibold">AM62L (Entry / BYOD)</th>
+                <th class="py-3.5 px-4 font-semibold">AM625SIP (Compact Telemetry)</th>
+                <th class="py-3.5 px-4 font-semibold bg-[#CC0000]">AM62P (Hero Video GCS)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 text-xs sm:text-sm">
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Target GCS Tier</td>
+                <td class="py-3 px-4 text-slate-700">Sub-$200 2D Agri RC or Headless BYOD Relay</td>
+                <td class="py-3 px-4 text-slate-700">Compact Industrial Telemetry Handheld (Zero-DDR)</td>
+                <td class="py-3 px-4 font-medium text-slate-900 bg-red-50/30">Smart Handheld with Live HD/4K Video &amp; QGC</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">1kU Silicon Price</td>
+                <td class="py-3 px-4 font-mono font-semibold text-slate-900">$5.50 <span class="text-slate-500 font-sans font-normal">(+ ext. DDR)</span></td>
+                <td class="py-3 px-4 font-mono font-semibold text-slate-900">$43.99 <span class="text-slate-500 font-sans font-normal">(incl. 512 MB LPDDR4)</span></td>
+                <td class="py-3 px-4 font-mono font-semibold text-[#CC0000] bg-red-50/30">$21.83 <span class="text-slate-600 font-sans font-normal">(+ ext. DDR)</span></td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Power / DeepSleep</td>
+                <td class="py-3 px-4 font-mono text-emerald-700 font-semibold">353–451 mW / 10.97 mW</td>
+                <td class="py-3 px-4 text-slate-700">Low-power modes (DeepSleep / MCU-Only)</td>
+                <td class="py-3 px-4 text-slate-900 bg-red-50/30">3–4 W typ. active / MCU-Only standby</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Compute &amp; RT Cores</td>
+                <td class="py-3 px-4 text-slate-700">Dual A53 (1.25 GHz), no MCU core</td>
+                <td class="py-3 px-4 text-slate-700">Quad A53 (1.4 GHz) + M4F + Dual 333 MHz PRUSS</td>
+                <td class="py-3 px-4 text-slate-900 bg-red-50/30">Quad A53 (1.4 GHz) + 2x Cortex-R5F</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Memory</td>
+                <td class="py-3 px-4 text-slate-700">External 16-bit DDR4 / LPDDR4</td>
+                <td class="py-3 px-4 text-amber-800 font-medium">Fixed 512 MB 16-bit LPDDR4 (inline ECC)</td>
+                <td class="py-3 px-4 text-slate-900 bg-red-50/30">External 32-bit LPDDR4 (2–4 GB+ scalable)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">GPU &amp; Video Codec</td>
+                <td class="py-3 px-4 text-rose-700">No 3D GPU • No HW Codec</td>
+                <td class="py-3 px-4 text-slate-700">&gt;8 GFLOPS GPU • No HW Codec</td>
+                <td class="py-3 px-4 font-semibold text-emerald-800 bg-red-50/30">50 GFLOPS GPU • HW 4K H.264/H.265 Codec</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Display Interfaces</td>
+                <td class="py-3 px-4 text-slate-700">Single 1080p60 (MIPI-DSI or DPI)</td>
+                <td class="py-3 px-4 text-slate-700">Dual 1080p60 (OLDI / DPI — no DSI)</td>
+                <td class="py-3 px-4 text-slate-900 bg-red-50/30">Triple HD Display (OLDI, MIPI-DSI, DPI)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Gimbal Strategy</td>
+                <td class="py-3 px-4 text-emerald-700 font-medium">On-chip 4-ch 12-bit ADC (Zero ext. MCU)</td>
+                <td class="py-3 px-4 text-emerald-700 font-medium">PRUSS SPI ADC + SBUS/CRSF (Zero ext. MCU)</td>
+                <td class="py-3 px-4 text-slate-900 bg-red-50/30">External SPI ADC (R5F) or TI MSPM0 co-proc</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Recommended UI Stack</td>
+                <td class="py-3 px-4 text-slate-700">TI LVGL (DRM/KMS) or Headless <span class="font-mono text-xs">mavlink2rest</span></td>
+                <td class="py-3 px-4 text-slate-700">Weston-free EGLFS Trimmed QGC or GPU LVGL</td>
+                <td class="py-3 px-4 font-medium text-slate-900 bg-red-50/30">QGC (Wayland/EGLFS + <span class="font-mono text-xs">qml6glsink</span>) or Custom Qt6</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/70">Direct Competitors</td>
+                <td class="py-3 px-4 text-slate-600">NXP i.MX 91/93, STM32MP13</td>
+                <td class="py-3 px-4 text-slate-600">NXP i.MX 93 / 8M Mini, Octavo OSD32MP1</td>
+                <td class="py-3 px-4 text-slate-800 bg-red-50/30">NXP i.MX 8M Plus, STM32MP25, RK3568J</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Compact Competitive Reality Strip -->
+      <div>
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-3">Competitive Reality Check (Candid Director View)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Qualcomm -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="font-bold text-slate-900 text-sm">Qualcomm QCS6490</div>
+            <div class="text-xs text-slate-500 mb-2">Premium Android / ATAK Controllers</div>
+            <div class="space-y-1.5 text-xs">
+              <p class="text-emerald-800"><span class="font-bold">Sitara Wins:</span> Lower BOM, open Yocto Linux, simpler PMIC/RF bring-up, sub-1W entry tier (AM62L).</p>
+              <p class="text-slate-600"><span class="font-bold text-rose-700">Comp Leads:</span> Android 15/16 + ATAK ecosystem &amp; 12+ TOPS ground-side AI (not AM62P's target).</p>
+            </div>
+          </div>
+          <!-- NXP -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="font-bold text-slate-900 text-sm">NXP i.MX 8M Plus / 93 / 95</div>
+            <div class="text-xs text-slate-500 mb-2">Industrial Linux Handhelds</div>
+            <div class="space-y-1.5 text-xs">
+              <p class="text-emerald-800"><span class="font-bold">Sitara Wins:</span> AM62P beats 8M Plus on GPU (50 GFLOPS) &amp; 4K codec at $21.83; AM625SIP beats i.MX 93 with 3D GPU + SiP.</p>
+              <p class="text-slate-600"><span class="font-bold text-rose-700">Comp Leads:</span> Integrated NPU on 8M Plus/95 and deeper legacy i.MX8 Android BSPs.</p>
+            </div>
+          </div>
+          <!-- ST -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="font-bold text-slate-900 text-sm">STMicro STM32MP25</div>
+            <div class="text-xs text-slate-500 mb-2">Industrial OEM Terminals</div>
+            <div class="space-y-1.5 text-xs">
+              <p class="text-emerald-800"><span class="font-bold">Sitara Wins:</span> AM62P Quad A53 + 4K codec + 50 GFLOPS GPU outclasses MP25's Dual A35 &amp; 1080p60 codec ceiling.</p>
+              <p class="text-slate-600"><span class="font-bold text-rose-700">Comp Leads:</span> Strong European industrial account pull &amp; SESIP Level 3 security branding.</p>
+            </div>
+          </div>
+          <!-- Rockchip -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="font-bold text-slate-900 text-sm">Rockchip RK3568J / RK3588</div>
+            <div class="text-xs text-slate-500 mb-2">Commercial Ag / FPV Controllers</div>
+            <div class="space-y-1.5 text-xs">
+              <p class="text-emerald-800"><span class="font-bold">Sitara Wins:</span> NDAA/US-origin compliance, 10+ yr longevity, mainline Yocto Linux, passive 3–4 W thermals vs. RK3588 (&gt;10 W).</p>
+              <p class="text-slate-600"><span class="font-bold text-rose-700">Comp Leads:</span> Aggressive consumer pricing, turnkey Android SDKs, and 6 TOPS NPU on RK3588.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. INTERACTIVE REFERENCE ARCHITECTURE DIAGRAMS                        -->
+    <!-- ===================================================================== -->
+    <section id="architectures" class="scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Reference Architecture Diagrams</h2>
+          <p class="mt-1 text-sm text-slate-600">
+            Click any architectural note on the right to highlight the corresponding subsystem in the diagram.
+          </p>
+        </div>
+
+        <!-- Show All 3 Diagrams Toggle -->
+        <button
+          id="toggleAllBtn"
+          onclick="toggleShowAll()"
+          class="no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-sm transition cursor-pointer self-start sm:self-auto"
+        >
+          <svg class="w-4 h-4 text-[#CC0000]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+          <span id="toggleAllLabel">Show All 3 Diagrams</span>
+        </button>
+      </div>
+
+      <!-- Interactive Tab Bar -->
+      <div id="archTabBar" class="no-print flex flex-wrap gap-2 mb-6 border-b border-slate-200 pb-3">
+        <button
+          id="tab-am62p"
+          onclick="switchTab('am62p')"
+          class="arch-tab px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-[#CC0000] text-white shadow-sm"
+        >
+          1. AM62P — Smart Video Handheld (HW 4K + QGC)
+        </button>
+        <button
+          id="tab-am62sip"
+          onclick="switchTab('am62sip')"
+          class="arch-tab px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
+        >
+          2. AM625SIP — Weston-Free EGLFS + PRUSS (512 MB)
+        </button>
+        <button
+          id="tab-am62l"
+          onclick="switchTab('am62l')"
+          class="arch-tab px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
+        >
+          3. AM62L — Sub-0.5W LVGL 2D HUD &amp; BYOD RC
+        </button>
+      </div>
+
+      <!-- ================= TAB 1: AM62P ================= -->
+      <div id="panel-am62p" class="arch-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#CC0000]">Tier 1 — Hero Video Controller</span>
+            <h3 class="text-lg font-extrabold text-slate-900">AM62P: Wayland + Hardware 4K V4L2 Decode + QGroundControl</h3>
+          </div>
+          <span class="font-mono text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full font-semibold">
+            Target: &lt;150 ms Video Latency • &lt;15 s Boot
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- SVG Block Diagram (8 cols) -->
+          <div class="lg:col-span-8 bg-slate-50 rounded-xl border border-slate-200 p-3 overflow-x-auto">
+            <svg viewBox="0 0 760 450" class="w-full h-auto min-w-[600px]" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+                </marker>
+                <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#CC0000" />
+                </marker>
+              </defs>
+
+              <!-- Linux Cortex-A53 Domain Container -->
+              <rect x="12" y="12" width="510" height="275" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+              <text x="26" y="32" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1E40AF">CORTEX-A53 DOMAIN — TI PROCESSOR SDK LINUX (YOCTO)</text>
+
+              <!-- Node: QGC -->
+              <g id="node-am62p-qgc" class="arch-node" onclick="highlightNode('am62p', 'qgc')">
+                <rect x="26" y="46" width="290" height="92" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+                <text x="40" y="66" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0F172A">QGroundControl (Qt 6 / QML)</text>
+                <text x="40" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Wayland / EGLFS • 60 fps Offline MBTiles</text>
+                <text x="40" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• GStreamer qml6glsink (Zero-Copy Video HUD)</text>
+                <text x="40" y="116" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#CC0000">UDP 127.0.0.1:14550 &lt;-&gt; mavlink-router</text>
+              </g>
+
+              <!-- Node: Daemons -->
+              <g id="node-am62p-router" class="arch-node" onclick="highlightNode('am62p', 'router')">
+                <rect x="332" y="46" width="176" height="92" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+                <text x="344" y="66" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0F172A">mavlink-routerd</text>
+                <text x="344" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• RF UART / Eth Mux</text>
+                <text x="344" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• 4G NTRIP RTK Inject</text>
+                <text x="344" y="116" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#0F172A">USB-C TCP:5760 (MP)</text>
+              </g>
+
+              <!-- Node: Multimedia & GPU -->
+              <g id="node-am62p-video" class="arch-node" onclick="highlightNode('am62p', 'video')">
+                <rect x="26" y="156" width="482" height="58" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+                <text x="40" y="176" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Hardware Multimedia &amp; Graphics Stack</text>
+                <text x="40" y="194" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#334155">V4L2 4K H.264/H.265 Decode  |  50 GFLOPS GPU (GLES 3.2)  |  Weston / KMS</text>
+              </g>
+
+              <!-- Linux Kernel Bar -->
+              <rect x="26" y="228" width="482" height="44" rx="6" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+              <text x="40" y="247" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1E293B">TI Linux Kernel (tidss • IMG Rogue GPU • V4L2 Codec • RemoteProc / RPMsg)</text>
+              <text x="40" y="262" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#475569">USB-PD / BQ Charger &amp; Fuel Gauge (power_supply) • WireGuard VPN</text>
+
+              <!-- Real-Time R5F / MSPM0 Domain -->
+              <rect x="536" y="12" width="212" height="275" rx="10" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+              <text x="548" y="32" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#991B1B">REAL-TIME FAILSAFE DOMAIN</text>
+
+              <g id="node-am62p-rt" class="arch-node" onclick="highlightNode('am62p', 'rt')">
+                <rect x="550" y="46" width="184" height="128" rx="8" fill="#FFFFFF" stroke="#CC0000" stroke-width="1.5"/>
+                <text x="562" y="66" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Cortex-R5F / MSPM0</text>
+                <text x="562" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• 100–250 Hz Gimbal Poll</text>
+                <text x="562" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Physical RTL / Spray Sw</text>
+                <text x="562" y="116" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Survives kill -9 QGC</text>
+                <text x="562" y="136" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#CC0000">&lt;20 ms Failsafe Bypass</text>
+                <text x="562" y="152" font-family="Inter, sans-serif" font-size="9.5" fill="#64748B">MCU-Only Standby Wake</text>
+              </g>
+
+              <rect x="550" y="190" width="184" height="82" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+              <text x="562" y="210" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Physical RC I/O</text>
+              <text x="562" y="228" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Dual Hall-Effect Gimbals</text>
+              <text x="562" y="244" font-family="Inter, sans-serif" font-size="10" fill="#475569">• External SPI ADC / HID</text>
+              <text x="562" y="260" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Mode / RTL / Pump Sw</text>
+
+              <!-- Silicon & Power Bar -->
+              <g id="node-am62p-hw" class="arch-node" onclick="highlightNode('am62p', 'hw')">
+                <rect x="12" y="302" width="736" height="58" rx="8" fill="#0F172A" stroke="#0F172A"/>
+                <text x="28" y="324" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">TI AM62P SILICON + POWER TREE (TPS65224 PMIC + External LPDDR4 + TI BQ Charger/Gauge)</text>
+                <text x="28" y="344" font-family="JetBrains Mono, monospace" font-size="10" fill="#CBD5E1">MIPI-DSI/OLDI (1000-nit 7" Panel)  |  2.4/5.8 GHz Digital RF  |  4G LTE (NTRIP)  |  USB-C (Debug/MP)</text>
+              </g>
+
+              <!-- External Drone Link -->
+              <rect x="12" y="378" width="736" height="54" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-dasharray="5,4"/>
+              <text x="28" y="401" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#334155">EXTERNAL AIR-TO-GROUND LINKS (TO AM67A / AM62A DRONE)</text>
+              <text x="28" y="419" font-family="JetBrains Mono, monospace" font-size="10" fill="#475569">1080p60/4K H.264/H.265 RTP/UDP  •  MAVLink v2 Telemetry &amp; RTCM3  •  Direct RC SBUS/CRSF</text>
+
+              <!-- Arrows -->
+              <line x1="316" y1="92" x2="332" y2="92" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+              <line x1="170" y1="138" x2="170" y2="156" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+              <line x1="508" y1="100" x2="550" y2="100" stroke="#CC0000" stroke-width="1.5" marker-end="url(#arrow-red)" marker-start="url(#arrow-red)"/>
+              <line x1="642" y1="174" x2="642" y2="190" stroke="#475569" stroke-width="1.5" marker-start="url(#arrow)"/>
+              <line x1="380" y1="360" x2="380" y2="378" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+            </svg>
+          </div>
+
+          <!-- Interactive Highlight Notes (4 cols) -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Key Design Decisions (Click to Highlight)</div>
+
+            <div id="note-am62p-qgc" onclick="highlightNode('am62p', 'qgc')" class="note-card active p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">1. Zero-Copy QGC Video HUD</div>
+              <p class="mt-1 text-xs text-slate-600">GStreamer <span class="font-mono">qml6glsink</span> binds V4L2 hardware decode buffers directly into Qt 6 QML over Wayland/EGLFS without CPU copies.</p>
+            </div>
+
+            <div id="note-am62p-router" onclick="highlightNode('am62p', 'router')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">2. Decoupled mavlink-router Core</div>
+              <p class="mt-1 text-xs text-slate-600">Multiplexes RF UART/Eth, 4G NTRIP RTK, and local QGC (<span class="font-mono">:14550</span>) while exposing <span class="font-mono">TCP:5760</span> over USB-C for laptop Mission Planner.</p>
+            </div>
+
+            <div id="note-am62p-rt" onclick="highlightNode('am62p', 'rt')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">3. UI-Independent RC Failsafe</div>
+              <p class="mt-1 text-xs text-slate-600">Cortex-R5F / MSPM0 polls gimbals &amp; RTL switches independently so stick control survives <span class="font-mono">kill -9 QGroundControl</span>.</p>
+            </div>
+
+            <div id="note-am62p-hw" onclick="highlightNode('am62p', 'hw')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">4. Outdoor Thermal &amp; Power Balance</div>
+              <p class="mt-1 text-xs text-slate-600">Against a 4–8 W 1,000-nit display + 2–5 W RF link, AM62P's 3–4 W active draw with HW decode is ideal on a 2S 5000–10000 mAh pack.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2: AM625SIP ================= -->
+      <div id="panel-am62sip" class="arch-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#CC0000]">Tier 2 — Compact Zero-DDR Telemetry Controller</span>
+            <h3 class="text-lg font-extrabold text-slate-900">AM625SIP: Weston-Free EGLFS Trimmed QGC + PRUSS Failsafe</h3>
+          </div>
+          <span class="font-mono text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full font-semibold">
+            Fixed 512 MB LPDDR4 • 0 MB DDR Used by PRUSS
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- SVG Block Diagram (8 cols) -->
+          <div class="lg:col-span-8 space-y-4">
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 overflow-x-auto">
+              <svg viewBox="0 0 760 440" class="w-full h-auto min-w-[600px]" xmlns="http://www.w3.org/2000/svg">
+                <!-- Linux A53 Domain -->
+                <rect x="12" y="12" width="490" height="270" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+                <text x="26" y="32" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1E40AF">CORTEX-A53 DOMAIN — STRIPPED YOCTO LINUX (NO WESTON)</text>
+
+                <!-- Trimmed QGC -->
+                <g id="node-am62sip-qgc" class="arch-node" onclick="highlightNode('am62sip', 'qgc')">
+                  <rect x="26" y="46" width="286" height="96" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+                  <text x="40" y="66" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0F172A">Trimmed QGC (~140–185 MB RSS)</text>
+                  <text x="40" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• GStreamer Video OFF • 3D View OFF</text>
+                  <text x="40" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Bounded Offline MBTiles + Qt Virtual KB</text>
+                  <text x="40" y="116" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#CC0000">QPA: eglfs_kms (Direct DRM Master)</text>
+                  <text x="40" y="131" font-family="Inter, sans-serif" font-size="9.5" fill="#64748B">Reclaims ~35–60 MB by dropping Weston</text>
+                </g>
+
+                <!-- Daemons -->
+                <g id="node-am62sip-daemons" class="arch-node" onclick="highlightNode('am62sip', 'daemons')">
+                  <rect x="326" y="46" width="162" height="96" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5"/>
+                  <text x="338" y="66" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Headless (~22 MB)</text>
+                  <text x="338" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• mavlink-routerd</text>
+                  <text x="338" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• rc-bridge (rpmsg)</text>
+                  <text x="338" y="116" font-family="Inter, sans-serif" font-size="10" fill="#475569">• 4G NTRIP client</text>
+                  <text x="338" y="132" font-family="JetBrains Mono, monospace" font-size="9" fill="#0F172A">USB-C TCP:5760</text>
+                </g>
+
+                <!-- Graphics & Kernel -->
+                <g id="node-am62sip-kernel" class="arch-node" onclick="highlightNode('am62sip', 'kernel')">
+                  <rect x="26" y="158" width="462" height="110" rx="8" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2"/>
+                  <text x="40" y="178" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Direct DRM/KMS + Tuned Kernel Memory</text>
+                  <text x="40" y="196" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#334155">ti-img-rogue-umlibs (GLES 3.1) + libgbm + libinput (Touch)</text>
+                  <text x="40" y="214" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#334155">Tuned CMA: 64–80 MB  |  zram LZ4 Swap: 192 MB  |  tidss (OLDI/DPI)</text>
+                  <text x="40" y="232" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#CC0000">remoteproc + rpmsg_pru / rpmsg_char &lt;---&gt; PRUSS / M4F</text>
+                  <text x="40" y="250" font-family="Inter, sans-serif" font-size="9.5" fill="#475569">Pruned kernel config (no BT/Audio/X11/Wayland daemons)</text>
+                </g>
+
+                <!-- PRUSS / M4F Domain -->
+                <rect x="516" y="12" width="232" height="270" rx="10" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5"/>
+                <text x="528" y="32" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#991B1B">PRUSS + M4F (0 MB LPDDR4)</text>
+
+                <g id="node-am62sip-pru" class="arch-node" onclick="highlightNode('am62sip', 'pru')">
+                  <rect x="530" y="46" width="204" height="104" rx="8" fill="#FFFFFF" stroke="#CC0000" stroke-width="1.5"/>
+                  <text x="542" y="65" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">PRU0 (333 MHz)</text>
+                  <text x="542" y="82" font-family="Inter, sans-serif" font-size="10" fill="#475569">• 1–4 kHz External SPI ADC</text>
+                  <text x="542" y="98" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Hall-Effect Gimbals + Sw</text>
+                  <text x="542" y="114" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Debounce &rarr; 32 KB Sh-SRAM</text>
+                  <text x="542" y="134" font-family="JetBrains Mono, monospace" font-size="9" fill="#CC0000">Zero Linux Jitter / No Ext MCU</text>
+                </g>
+
+                <g id="node-am62sip-pru1" class="arch-node" onclick="highlightNode('am62sip', 'pru1')">
+                  <rect x="530" y="164" width="204" height="104" rx="8" fill="#FFFFFF" stroke="#CC0000" stroke-width="1.5"/>
+                  <text x="542" y="183" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">PRU1 + M4F Failsafe</text>
+                  <text x="542" y="200" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Inverted 100k 8E2 SBUS</text>
+                  <text x="542" y="216" font-family="Inter, sans-serif" font-size="10" fill="#475569">• CRSF / PPM Trainer Port</text>
+                  <text x="542" y="232" font-family="Inter, sans-serif" font-size="10" fill="#475569">• 50 ms Linux Watchdog</text>
+                  <text x="542" y="252" font-family="JetBrains Mono, monospace" font-size="9" fill="#CC0000">Direct RF Bypass on OS Hang</text>
+                </g>
+
+                <!-- Silicon Bar -->
+                <rect x="12" y="298" width="736" height="58" rx="8" fill="#0F172A"/>
+                <text x="28" y="320" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">TI AM625SIP (13×13 mm) — INTEGRATED 512 MB LPDDR4 (ECC) + TPS65219 PMIC</text>
+                <text x="28" y="340" font-family="JetBrains Mono, monospace" font-size="10" fill="#CBD5E1">OLDI (LVDS) / DPI Panel  |  9x UART  |  3x CAN-FD  |  2-Port GbE  |  No External DDR Layout</text>
+
+                <!-- External -->
+                <rect x="12" y="372" width="736" height="52" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-dasharray="5,4"/>
+                <text x="28" y="395" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#334155">TELEMETRY-FIRST RF LINK &amp; BYOD VIDEO PASS-THROUGH</text>
+                <text x="28" y="413" font-family="JetBrains Mono, monospace" font-size="10" fill="#475569">MAVLink v2 Telemetry • Direct SBUS/CRSF RC • Optional 480p Preview or Tablet Pass-Through</text>
+
+                <!-- Arrows -->
+                <line x1="312" y1="94" x2="326" y2="94" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+                <line x1="488" y1="94" x2="530" y2="94" stroke="#CC0000" stroke-width="1.5" marker-end="url(#arrow-red)" marker-start="url(#arrow-red)"/>
+                <line x1="632" y1="150" x2="632" y2="164" stroke="#CC0000" stroke-width="1.5" marker-end="url(#arrow-red)"/>
+              </svg>
+            </div>
+
+            <!-- 512 MB LPDDR4 Memory Budget Stacked Bar Chart -->
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-700">Target 512 MB LPDDR4 Memory Budget (Weston-Free)</div>
+                <div class="text-xs font-mono text-emerald-700 font-semibold">+ 192 MB zram LZ4 Swap</div>
+              </div>
+              <!-- Stacked Bar -->
+              <div class="w-full h-7 rounded-lg overflow-hidden flex text-[10px] font-mono font-bold text-white shadow-inner">
+                <div style="width: 7.8%" class="bg-slate-600 flex items-center justify-center" title="Firmware & Carveouts: 40 MB">40</div>
+                <div style="width: 13.3%" class="bg-slate-500 flex items-center justify-center" title="Linux Kernel: 68 MB">68</div>
+                <div style="width: 14.1%" class="bg-sky-600 flex items-center justify-center" title="Tuned CMA: 72 MB">72</div>
+                <div style="width: 4.3%" class="bg-indigo-500 flex items-center justify-center" title="Daemons: 22 MB">22</div>
+                <div style="width: 32.2%" class="bg-[#CC0000] flex items-center justify-center" title="Trimmed QGC (EGLFS): 165 MB">QGC 165 MB</div>
+                <div style="width: 28.3%" class="bg-emerald-600 flex items-center justify-center" title="Page Cache & Headroom: 145 MB">Headroom 145 MB</div>
+              </div>
+              <!-- Legend -->
+              <div class="mt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] text-slate-600">
+                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-600"></span>Firmware/Carveouts (40 MB)</div>
+                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-500"></span>Linux Kernel (68 MB)</div>
+                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-600"></span>Tuned CMA (72 MB)</div>
+                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>Daemons (22 MB)</div>
+                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#CC0000]"></span>Trimmed QGC (165 MB)</div>
+                <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span>Cache/Headroom (145 MB)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Highlight Notes (4 cols) -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Key Design Decisions (Click to Highlight)</div>
+
+            <div id="note-am62sip-qgc" onclick="highlightNode('am62sip', 'qgc')" class="note-card active p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">1. Drop Weston &rarr; Direct EGLFS</div>
+              <p class="mt-1 text-xs text-slate-600">Running QGC on <span class="font-mono">eglfs_kms</span> reclaims ~35–60 MB RAM. Disabling GStreamer &amp; 3D View keeps QGC inside ~165 MB RSS.</p>
+            </div>
+
+            <div id="note-am62sip-pru" onclick="highlightNode('am62sip', 'pru')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">2. PRU0 Replaces External RC MCU</div>
+              <p class="mt-1 text-xs text-slate-600">333 MHz PRU0 polls an external SPI ADC for gimbals at 1–4 kHz using on-chip ECC SRAM (0 MB LPDDR4).</p>
+            </div>
+
+            <div id="note-am62sip-pru1" onclick="highlightNode('am62sip', 'pru1')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">3. PRU1 Native SBUS / CRSF Failsafe</div>
+              <p class="mt-1 text-xs text-slate-600">Synthesizes inverted 100 kbps 8E2 SBUS &amp; CRSF directly on PRU GPIOs. Holds manual control if Linux hangs.</p>
+            </div>
+
+            <div id="note-am62sip-kernel" onclick="highlightNode('am62sip', 'kernel')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">4. CMA + zram Safety Net</div>
+              <p class="mt-1 text-xs text-slate-600">Shrinking CMA from 256 MB to 72 MB and adding 192 MB LZ4 <span class="font-mono">zram</span> prevents OOM kills during parameter sync.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 3: AM62L ================= -->
+      <div id="panel-am62l" class="arch-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#CC0000]">Tier 3 — Ultra-Low-Cost &amp; Long-Battery RC</span>
+            <h3 class="text-lg font-extrabold text-slate-900">AM62L: Sub-0.5 W LVGL 2D HUD &amp; Headless BYOD Tablet Relay</h3>
+          </div>
+          <span class="font-mono text-xs bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-1 rounded-full font-semibold">
+            $5.50 SoC • 10.97 mW DeepSleep • On-Chip 4-ch ADC
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- SVG Block Diagram (8 cols) -->
+          <div class="lg:col-span-8 space-y-4">
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 overflow-x-auto">
+              <svg viewBox="0 0 760 430" class="w-full h-auto min-w-[600px]" xmlns="http://www.w3.org/2000/svg">
+                <!-- Linux A53 Domain -->
+                <rect x="12" y="12" width="736" height="265" rx="10" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.5"/>
+                <text x="26" y="32" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#0369A1">DUAL CORTEX-A53 (1.25 GHz) — TI PROCESSOR SDK LINUX (NO 3D GPU / NO WAYLAND)</text>
+
+                <!-- Mode A: LVGL 2D HUD -->
+                <g id="node-am62l-lvgl" class="arch-node" onclick="highlightNode('am62l', 'lvgl')">
+                  <rect x="26" y="46" width="230" height="118" rx="8" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5"/>
+                  <text x="38" y="66" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Option A: TI LVGL 2D HUD</text>
+                  <text x="38" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Direct DRM/KMS (No OpenGL)</text>
+                  <text x="38" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• 2D Horizon, Battery, RSSI</text>
+                  <text x="38" y="116" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Offline 2D Raster MBTiles</text>
+                  <text x="38" y="134" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#0369A1">MIT License • &lt;5 s Cold Boot</text>
+                  <text x="38" y="150" font-family="Inter, sans-serif" font-size="9.5" fill="#64748B">Pre-integrated in tisdk-default</text>
+                </g>
+
+                <!-- Shared Core: mavlink-router + MAVSDK -->
+                <g id="node-am62l-router" class="arch-node" onclick="highlightNode('am62l', 'router')">
+                  <rect x="272" y="46" width="216" height="118" rx="8" fill="#FFFFFF" stroke="#CC0000" stroke-width="1.5"/>
+                  <text x="284" y="66" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Shared Telemetry Core</text>
+                  <text x="284" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• mavlink-routerd (UART/UDP)</text>
+                  <text x="284" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• MAVSDK C++ / RC Daemon</text>
+                  <text x="284" y="116" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Linux IIO Driver (4-ch ADC)</text>
+                  <text x="284" y="134" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#CC0000">UI-Independent RC Failsafe</text>
+                  <text x="284" y="150" font-family="Inter, sans-serif" font-size="9.5" fill="#64748B">4G NTRIP RTK Injection</text>
+                </g>
+
+                <!-- Mode B: Headless BYOD Relay -->
+                <g id="node-am62l-byod" class="arch-node" onclick="highlightNode('am62l', 'byod')">
+                  <rect x="504" y="46" width="230" height="118" rx="8" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5"/>
+                  <text x="516" y="66" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">Option B: Headless BYOD Hub</text>
+                  <text x="516" y="84" font-family="Inter, sans-serif" font-size="10" fill="#475569">• mavlink2rest (REST / WS)</text>
+                  <text x="516" y="100" font-family="Inter, sans-serif" font-size="10" fill="#475569">• USB-C RNDIS/NCM or Wi-Fi AP</text>
+                  <text x="516" y="116" font-family="Inter, sans-serif" font-size="10" fill="#475569">• Offloads QGC + HD Video to</text>
+                  <text x="516" y="132" font-family="Inter, sans-serif" font-size="10" fill="#0F172A" font-weight="600">  Pilot's Phone / iPad / Tablet</text>
+                  <text x="516" y="150" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#0369A1">10+ hr RC Battery Runtime</text>
+                </g>
+
+                <!-- Kernel / IIO / Power Bar -->
+                <g id="node-am62l-power" class="arch-node" onclick="highlightNode('am62l', 'power')">
+                  <rect x="26" y="182" width="708" height="80" rx="8" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2"/>
+                  <text x="40" y="203" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#0F172A">TI Linux Kernel — Ultra-Low-Power &amp; Direct Peripheral Layer</text>
+                  <text x="40" y="222" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#334155">DRM/KMS (Single DSI/DPI)  |  Linux IIO (On-Chip 4-ch 12-bit ADC)  |  evdev (Touch/Switches)</text>
+                  <text x="40" y="242" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#047857">Between-Sortie Standby: DeepSleep (10.97 mW) &amp; RTC+DDR (3.46 mW) w/ Instant Button Wake</text>
+                </g>
+
+                <!-- Silicon Bar -->
+                <rect x="12" y="292" width="736" height="56" rx="8" fill="#0F172A"/>
+                <text x="28" y="314" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">TI AM62L ($5.50 1kU) + 16-bit DDR4/LPDDR4 + TPS65214 PMIC</text>
+                <text x="28" y="334" font-family="JetBrains Mono, monospace" font-size="10" fill="#CBD5E1">Direct Hall-Effect Gimbals (On-Chip ADC)  |  RF UART/Eth  |  USB-C Tablet Tether  |  5" 2D Display</text>
+
+                <!-- External -->
+                <rect x="12" y="364" width="736" height="52" rx="8" fill="#F1F5F9" stroke="#CBD5E1" stroke-dasharray="5,4"/>
+                <text x="28" y="387" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#334155">AGRI / COMMERCIAL FIELD WORKFLOW</text>
+                <text x="28" y="405" font-family="JetBrains Mono, monospace" font-size="10" fill="#475569">Long-Range Telemetry + Spray Switches  •  Optional Clip-On Tablet for Full QGC + Video</text>
+
+                <!-- Arrows -->
+                <line x1="256" y1="105" x2="272" y2="105" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+                <line x1="488" y1="105" x2="504" y2="105" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+              </svg>
+            </div>
+
+            <!-- AM62L Power State Breakdown Bar (TI SDAA019A) -->
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-700">AM62L Measured Power Profile (TI SDAA019A)</div>
+                <div class="text-xs font-mono text-emerald-700 font-semibold">Ideal for Between-Sortie Agri Standby</div>
+              </div>
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span class="font-semibold text-slate-800">Active Flight / Telemetry + LVGL</span>
+                    <span class="font-mono font-bold text-slate-900">353 – 451 mW</span>
+                  </div>
+                  <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+                    <div class="bg-[#CC0000] h-full rounded-full" style="width: 100%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span class="font-semibold text-slate-800">DeepSleep (Tank/Battery Swap Standby)</span>
+                    <span class="font-mono font-bold text-emerald-700">10.97 mW (97% reduction)</span>
+                  </div>
+                  <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+                    <div class="bg-emerald-500 h-full rounded-full" style="width: 4%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span class="font-semibold text-slate-800">RTC + DDR Retention</span>
+                    <span class="font-mono font-bold text-sky-700">3.46 mW</span>
+                  </div>
+                  <div class="w-full bg-slate-200 h-3 rounded-full overflow-hidden">
+                    <div class="bg-sky-500 h-full rounded-full" style="width: 2%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Highlight Notes (4 cols) -->
+          <div class="lg:col-span-4 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Key Design Decisions (Click to Highlight)</div>
+
+            <div id="note-am62l-lvgl" onclick="highlightNode('am62l', 'lvgl')" class="note-card active p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">1. Why LVGL Beats QGC on AM62L</div>
+              <p class="mt-1 text-xs text-slate-600">Without a 3D GPU, QGC falls back to slow CPU <span class="font-mono">llvmpipe</span>. TI's pre-integrated LVGL renders crisp 2D gauges directly on DRM/KMS.</p>
+            </div>
+
+            <div id="note-am62l-router" onclick="highlightNode('am62l', 'router')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">2. On-Chip ADC Cuts BOM Cost</div>
+              <p class="mt-1 text-xs text-slate-600">The integrated 4-ch 12-bit ADC reads dual hall-effect gimbals directly via Linux IIO, eliminating an external RC microcontroller.</p>
+            </div>
+
+            <div id="note-am62l-byod" onclick="highlightNode('am62l', 'byod')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">3. Headless BYOD Tablet Mode</div>
+              <p class="mt-1 text-xs text-slate-600">Running <span class="font-mono">mavlink-router + mavlink2rest</span> lets pilots clip on any phone/tablet for full QGC &amp; HD video while AM62L runs 10+ hrs.</p>
+            </div>
+
+            <div id="note-am62l-power" onclick="highlightNode('am62l', 'power')" class="note-card p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <div class="text-xs font-bold text-slate-900">4. Agri Sortie Standby Advantage</div>
+              <p class="mt-1 text-xs text-slate-600">Agri drones land every 10–15 min to refill tanks. 10.97 mW DeepSleep with instant wake stretches handheld battery across a full workday.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 5. CANDID TECHNICAL REALITIES, LICENSING & MARKET RISKS               -->
+    <!-- ===================================================================== -->
+    <section id="risks" class="scroll-mt-24">
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Candid Technical Realities, Licensing &amp; Market Risks</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Key commercial and architectural traps to address proactively before customer engagements.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Risk 1 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-rose-100 text-rose-800">LICENSING</span>
+            <h3 class="text-base font-bold text-slate-900">The Qt / QGroundControl Licensing Trap</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            QGC is dual-licensed (Apache 2.0 / GPLv3) and depends on Qt 6 modules that are open-source only under GPL. Closed-source commercial OEMs must buy a commercial Qt license if they ship proprietary QGC builds.
+          </p>
+          <div class="mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <strong>Mitigation:</strong> Make <span class="font-mono font-semibold">mavlink-router + MAVSDK + GStreamer V4L2</span> the permanent Sitara SDK core. Ship QGC as the day-1 evaluation UI, paired with MIT-licensed <strong>LVGL</strong> or minimal <strong>Qt LGPL</strong> as the royalty-free production path.
+          </div>
+        </div>
+
+        <!-- Risk 2 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-amber-100 text-amber-800">SAFETY</span>
+            <h3 class="text-base font-bold text-slate-900">UI-Independent RC Failsafe Requirement</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Commercial and agricultural pilots cannot lose manual stick control or Return-to-Launch (RTL) if the touchscreen UI freezes or crashes mid-flight.
+          </p>
+          <div class="mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <strong>Mitigation:</strong> Route gimbals &amp; physical switches via a dedicated RC daemon / PRUSS (AM625SIP) / R5F-MSPM0 (AM62P) directly to <span class="font-mono">mavlink-router</span> or RF SBUS. Validate with a mandatory <span class="font-mono font-semibold">kill -9 QGroundControl</span> test (&lt;20 ms latency).
+          </div>
+        </div>
+
+        <!-- Risk 3 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-slate-200 text-slate-800">ECOSYSTEM</span>
+            <h3 class="text-base font-bold text-slate-900">Mission Planner Reality on ARM64 Linux</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Mission Planner (Windows .NET/WinForms) requires Mono + X11 on Linux, is unstable on ARM64, wastes AM62P's hardware video codec, and is unusable on AM62L.
+          </p>
+          <div class="mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <strong>Mitigation:</strong> Do <strong>not</strong> port Mission Planner on-device. Expose <span class="font-mono font-semibold">mavlink-router TCP:5760</span> over USB-C Ethernet (RNDIS/NCM) so field technicians can plug in a Windows laptop anytime for deep ArduPilot tuning.
+          </div>
+        </div>
+
+        <!-- Risk 4 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-sky-100 text-sky-800">COMMERCIAL BOM</span>
+            <h3 class="text-base font-bold text-slate-900">System BOM Reality vs. Silicon ASP</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            A real handheld GCS BOM is dominated by the 1,000-nit panel, digital RF link, 2S/3S battery + TI BQ charger/gauge, and DDR. Silicon ASP alone does not win the socket.
+          </p>
+          <div class="mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+            <strong>Mitigation:</strong> Position <strong>AM62P</strong> ($21.83) as the high-volume value leader, <strong>AM62L</strong> ($5.50 + on-chip ADC) for sub-$200 controllers, and <strong>AM625SIP</strong> ($43.99) specifically where PCB miniaturization or discrete DDR4 shortages outweigh unit cost.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 6. PHASED VALIDATION ROADMAP                                          -->
+    <!-- ===================================================================== -->
+    <section id="roadmap" class="scroll-mt-24">
+      <div class="mb-6">
+        <h2 class="text-2xl font-bold text-slate-900 tracking-tight">What We Still Need to Validate (Phased Roadmap)</h2>
+        <p class="mt-1 text-sm text-slate-600">
+          Actionable two-phase plan to move from bench QGC bring-up to a customer-ready Sitara GCS reference design.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Phase 1 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-[#CC0000]">Immediate — Existing EVMs + Off-the-Shelf Add-Ons</span>
+              <h3 class="text-lg font-extrabold text-slate-900">Phase 1: EVM Proof-of-Concept</h3>
+            </div>
+            <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-red-50 text-[#CC0000] border border-red-200">Next 4–6 Wks</span>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">Physical Gimbal + <span class="font-mono text-xs">kill -9</span> Failsafe Test</div>
+                <p class="text-xs text-slate-600 mt-0.5">Wire hall-effect gimbal + 4 switches (AM62L onboard ADC / MSPM0 or PRUSS on AM625SIP/AM62P) &amp; verify stick/RTL survival during UI crash.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">KPI: &lt;20 ms added latency</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">AM62P HW V4L2 Video Latency &amp; RF Recovery</div>
+                <p class="text-xs text-slate-600 mt-0.5">Benchmark 1080p60 H.264 decode (<span class="font-mono text-xs">qml6glsink</span>) glass-to-glass latency and 10 s RF drop auto-recovery.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">KPI: &lt;150 ms latency • &lt;2 s recovery</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">Rail Power Profiling &amp; Cold Boot Trim</div>
+                <p class="text-xs text-slate-600 mt-0.5">Log active + DeepSleep/MCU-Only rail power via EVM INA monitors to project battery hours on a 2S pack; trim Yocto boot.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">KPI: 6–8+ hrs runtime • &lt;15 s boot</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">AM625SIP EGLFS &amp; AM62L LVGL Benchmarks</div>
+                <p class="text-xs text-slate-600 mt-0.5">Measure Weston-free trimmed QGC RSS on <span class="font-mono text-xs">SK-AM62-SIP</span> and TI LVGL + MAVSDK HUD on <span class="font-mono text-xs">TMDS62LEVM</span>.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">KPI: &lt;185 MB RSS (SiP) • &lt;0.5 W (62L)</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Phase 2 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+          <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Customer-Ready — Integrated Handheld Unit</span>
+              <h3 class="text-lg font-extrabold text-slate-900">Phase 2: Handheld Reference Design</h3>
+            </div>
+            <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">Q2–Q3 Target</span>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">Outdoor Display &amp; TI Battery Power Tree</div>
+                <p class="text-xs text-slate-600 mt-0.5">Integrate 5.5"/7" 1,000-nit DSI/OLDI panel, TI BQ USB-PD buck-boost charger + fuel gauge + 2S Li-ion pack reporting SoC% into Linux.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">Deliverable: Full TI Power Tree</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">Digital RF Datalink + 4G RTK/NTRIP</div>
+                <p class="text-xs text-slate-600 mt-0.5">Integrate 2.4/5.8 GHz digital RF video/telemetry module + 4G LTE modem injecting live RTCM3 corrections for agri spraying precision.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">Deliverable: Field Flight Demo</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">Fanless 40–45°C Outdoor Thermal Soak</div>
+                <p class="text-xs text-slate-600 mt-0.5">2-hour continuous soak (1080p decode + QGC + RF + charging) verifying zero CPU/GPU thermal throttling in midday field ambient.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">KPI: 0% Throttling @ 45°C</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition">
+              <input type="checkbox" class="mt-1 w-4 h-4 accent-[#CC0000] rounded" />
+              <div class="flex-1">
+                <div class="font-semibold text-slate-900">Publishable Collaterals &amp; <span class="font-mono text-xs">meta-ti-gcs</span></div>
+                <p class="text-xs text-slate-600 mt-0.5">Release schematics/Gerbers, reusable Yocto layer, and a TI-vs-Competitor BOM &amp; battery-life datasheet.</p>
+                <span class="inline-block mt-1.5 font-mono text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">Deliverable: TI.com Ref Design</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>TI Sitara™ Drone Ground Control Station (GCS) Portfolio Case Study — Internal Engineering Review</div>
+      <div class="font-mono">Platforms: AM62L • AM625SIP • AM62P</div>
+    </div>
+  </footer>
+
+  <!-- Interactive JavaScript -->
+  <script>
+    let currentTab = 'am62p';
+    let showAllMode = false;
+
+    /**
+     * Switch active architecture tab
+     */
+    function switchTab(platform) {
+      currentTab = platform;
+      if (showAllMode) {
+        toggleShowAll();
+      }
+
+      const platforms = ['am62p', 'am62sip', 'am62l'];
+      platforms.forEach((p) => {
+        const panel = document.getElementById(`panel-${p}`);
+        const tab = document.getElementById(`tab-${p}`);
+        if (p === platform) {
+          panel.classList.remove('hidden');
+          tab.className = 'arch-tab px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-[#CC0000] text-white shadow-sm';
+        } else {
+          panel.classList.add('hidden');
+          tab.className = 'arch-tab px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-white text-slate-700 border border-slate-200 hover:bg-slate-50';
+        }
+      });
+    }
+
+    /**
+     * Toggle "Show All 3 Diagrams" for side-by-side review or printing
+     */
+    function toggleShowAll() {
+      showAllMode = !showAllMode;
+      const platforms = ['am62p', 'am62sip', 'am62l'];
+      const tabBar = document.getElementById('archTabBar');
+      const label = document.getElementById('toggleAllLabel');
+
+      if (showAllMode) {
+        label.textContent = 'Back to Tabbed View';
+        tabBar.classList.add('opacity-50', 'pointer-events-none');
+        platforms.forEach((p) => {
+          const panel = document.getElementById(`panel-${p}`);
+          panel.classList.remove('hidden');
+          panel.classList.add('mb-6');
+        });
+      } else {
+        label.textContent = 'Show All 3 Diagrams';
+        tabBar.classList.remove('opacity-50', 'pointer-events-none');
+        platforms.forEach((p) => {
+          const panel = document.getElementById(`panel-${p}`);
+          panel.classList.remove('mb-6');
+          if (p !== currentTab) {
+            panel.classList.add('hidden');
+          }
+        });
+      }
+    }
+
+    /**
+     * Highlight corresponding SVG node and note card when clicked
+     */
+    function highlightNode(platform, nodeKey) {
+      const panel = document.getElementById(`panel-${platform}`);
+      if (!panel) return;
+
+      // Clear previous highlights within this panel
+      panel.querySelectorAll('.arch-node').forEach((el) => el.classList.remove('highlighted'));
+      panel.querySelectorAll('.note-card').forEach((el) => el.classList.remove('active'));
+
+      // Apply new highlight
+      const svgNode = document.getElementById(`node-${platform}-${nodeKey}`);
+      const noteCard = document.getElementById(`note-${platform}-${nodeKey}`);
+      if (svgNode) svgNode.classList.add('highlighted');
+      if (noteCard) noteCard.classList.add('active');
+    }
+
+    // Initialize default SVG highlights on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      highlightNode('am62p', 'qgc');
+      highlightNode('am62sip', 'qgc');
+      highlightNode('am62l', 'lvgl');
+    });
+  </script>
+</body>
+</html>

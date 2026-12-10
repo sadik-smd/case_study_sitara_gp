@@ -15,7 +15,7 @@ Source: [`source/TI Sitara Drone GCS Portfolio Case Study.html`](source/TI%20Sit
 | 05 | [Platform Selection Flow](docs/05-platform-selection-flow.md) | Decision flowcharts for choosing a SoC |
 | 06 | [Risks and Licensing](docs/06-risks-and-licensing.md) | Qt/QGC licensing, failsafe, Mission Planner, BOM |
 | 07 | [Validation Roadmap](docs/07-validation-roadmap.md) | Phased plan and KPIs |
-| 08 | [Feature-Driven Architecture](docs/08-feature-architecture.md) | **GCS features (F1-F12) mapped onto each SoC** |
+| 08 | [Feature-Driven Architecture](docs/08-feature-architecture.md) | **GCS features (F1-F16) mapped onto each SoC, with segment priorities and gaps** |
 
 ## Reading order
 

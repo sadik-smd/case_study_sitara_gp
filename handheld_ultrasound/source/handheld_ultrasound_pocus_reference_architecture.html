@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handheld Ultrasound (POCUS) Reference Architecture: TI Sitara AM275x, AM62A & AM67A</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            tiRed: '#CC0000',
+            tiRedDark: '#A30000',
+            medTeal: '#0D9488',
+            medCyan: '#0EA5E9',
+            navyHero: '#0F172A',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Subtle engineering blueprint grid for hero and diagram canvas */
+    .blueprint-hero {
+      background-color: #0F172A;
+      background-image:
+        linear-gradient(rgba(14, 165, 233, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.08) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .blueprint-light {
+      background-color: #F8FAFC;
+      background-image:
+        linear-gradient(rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    /* SVG Interactive Block Hover & Selection */
+    .svg-block {
+      cursor: pointer;
+      transition: filter 0.18s ease, transform 0.18s ease;
+    }
+    .svg-block:hover rect.block-bg {
+      filter: drop-shadow(0 6px 12px rgba(14, 165, 233, 0.22));
+      stroke-width: 2.2;
+    }
+    .svg-block.selected rect.block-bg {
+      stroke: #CC0000 !important;
+      stroke-width: 2.8 !important;
+      filter: drop-shadow(0 0 10px rgba(204, 0, 0, 0.28));
+    }
+    /* Custom subtle scrollbar for tables/diagrams */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .blueprint-hero { background: #0F172A !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-sky-100 selection:text-slate-900">
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand / Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-tiRed flex items-center justify-center text-white font-bold text-sm tracking-tight shadow-sm">
+            TI
+          </div>
+          <div class="leading-tight">
+            <div class="text-sm font-bold text-slate-900 tracking-tight">Sitara™ POCUS Reference</div>
+            <div class="text-[11px] font-mono text-slate-500">AM275x · AM62A · AM67A</div>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden lg:flex items-center gap-1 text-xs font-medium text-slate-600">
+          <a href="#overview" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Overview</a>
+          <a href="#architecture" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Interactive Architecture</a>
+          <a href="#pipeline" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Pipeline Mapping</a>
+          <a href="#comparison" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">SoC Comparison</a>
+          <a href="#configurator" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">System Configurator</a>
+          <a href="#software" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Software &amp; Compliance</a>
+          <a href="#tradeoffs" class="px-3 py-2 rounded-lg hover:bg-slate-100 hover:text-slate-900 transition">Trade-Offs</a>
+        </nav>
+
+        <!-- Print / Export Action -->
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-lg transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            Print Brief
+          </button>
+          <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle navigation">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Dropdown Nav -->
+      <div id="mobileMenu" class="hidden lg:hidden pb-3 pt-1 border-t border-slate-100 grid grid-cols-2 gap-1 text-xs font-medium text-slate-700">
+        <a href="#overview" class="px-3 py-2 rounded-lg hover:bg-slate-100">Overview</a>
+        <a href="#architecture" class="px-3 py-2 rounded-lg hover:bg-slate-100">Interactive Architecture</a>
+        <a href="#pipeline" class="px-3 py-2 rounded-lg hover:bg-slate-100">Pipeline Mapping</a>
+        <a href="#comparison" class="px-3 py-2 rounded-lg hover:bg-slate-100">SoC Comparison</a>
+        <a href="#configurator" class="px-3 py-2 rounded-lg hover:bg-slate-100">System Configurator</a>
+        <a href="#software" class="px-3 py-2 rounded-lg hover:bg-slate-100">Software &amp; Compliance</a>
+        <a href="#tradeoffs" class="px-3 py-2 rounded-lg hover:bg-slate-100">Trade-Offs</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. HERO SECTION & KEY ARCHITECTURE HIGHLIGHTS -->
+  <section id="overview" class="blueprint-hero text-white relative overflow-hidden border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 relative z-10">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-tiRed/20 text-red-300 border border-tiRed/40">
+          <span class="w-1.5 h-1.5 rounded-full bg-tiRed"></span>
+          MEDICAL IMAGING REFERENCE DESIGN
+        </span>
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-mono text-sky-300 bg-sky-500/10 border border-sky-400/30">
+          POCUS · EDGE AI · SIGNAL CHAIN
+        </span>
+      </div>
+
+      <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white max-w-4xl leading-tight">
+        Handheld Ultrasound (POCUS) Reference Design
+      </h1>
+      <p class="mt-4 text-base sm:text-lg text-slate-300 max-w-3xl leading-relaxed">
+        Evaluating <strong class="text-white font-semibold">TI Sitara AM275x, AM62A &amp; AM67A</strong> across Wireless Pocket Probes, AI-Guided Handhelds, and Flagship All-in-One Scanners — from ±100V analog pulser excitation to real-time C7x/MMA edge inference.
+      </p>
+
+      <!-- 4 Summary KPI Cards -->
+      <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1 -->
+        <div class="bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-xl p-5 hover:border-sky-500/60 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Signal Chain</span>
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          </div>
+          <div class="text-lg font-bold font-mono text-white">TX7332 + AFE5832LP</div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            32-ch ±100V Pulser + 18.5 mW/ch Low-Power AFE with 12-bit 40 MSPS ADCs
+          </p>
+        </div>
+
+        <!-- KPI 2 -->
+        <div class="bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-xl p-5 hover:border-teal-500/60 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-teal-400">Compute Range</span>
+            <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+          </div>
+          <div class="text-lg font-bold font-mono text-white">40–80 GFLOPS / 2–4 TOPS</div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            C7x Vector Floating-Point DSP + MMA Matrix Multiply Edge AI Accelerator
+          </p>
+        </div>
+
+        <!-- KPI 3 -->
+        <div class="bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-xl p-5 hover:border-indigo-400/60 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Memory Strategy</span>
+            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          </div>
+          <div class="text-lg font-bold font-mono text-white">DDR-Less to 8 GB LPDDR4</div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            10.75 MB ECC SRAM on AM275x; 32-bit Inline ECC LPDDR4 on AM62A/AM67A
+          </p>
+        </div>
+
+        <!-- KPI 4 -->
+        <div class="bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-xl p-5 hover:border-red-500/60 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-red-400">Thermal &amp; Safety</span>
+            <span class="w-2 h-2 rounded-full bg-tiRed"></span>
+          </div>
+          <div class="text-lg font-bold font-mono text-white">&lt;41°C Surface / IEC 60601-1</div>
+          <p class="mt-1.5 text-xs text-slate-400 leading-relaxed">
+            HSM Secure Boot, SECDED/Inline ECC SRAM &amp; DDR, EU CRA Ready
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. INTERACTIVE END-TO-END HARDWARE ARCHITECTURE EXPLORER -->
+  <section id="architecture" class="py-14 lg:py-18 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+      <div>
+        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-tiRed">Section 01 · System Topology</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Interactive End-to-End Hardware Architecture</h2>
+        <p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
+          Switch between Sitara™ processor tiers to see how the interconnect, internal compute blocks, and output peripherals adapt. <strong class="text-slate-800">Click any block</strong> in the schematic to inspect part numbers, data rates, and design trade-offs.
+        </p>
+      </div>
+    </div>
+
+    <!-- Tier Selector Tabs -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6 no-print" role="tablist">
+      <button id="tab-am275" onclick="selectTier('am275')" class="tier-tab text-left p-4 rounded-xl border-2 transition-all bg-white shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-red-50 text-tiRed border border-red-200">TIER A · RTOS</span>
+          <span class="text-[11px] font-mono text-slate-500">DDR-Less</span>
+        </div>
+        <div class="text-sm font-bold text-slate-900 mt-2">AM275x — Wireless Pocket Probe</div>
+        <div class="text-xs text-slate-500 mt-0.5">Ultra-compact, instant-on FreeRTOS probe streaming to tablet/phone</div>
+      </button>
+
+      <button id="tab-am62a" onclick="selectTier('am62a')" class="tier-tab text-left p-4 rounded-xl border-2 transition-all bg-white shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">TIER B · EDGE AI</span>
+          <span class="text-[11px] font-mono text-slate-500">2 TOPS Linux</span>
+        </div>
+        <div class="text-sm font-bold text-slate-900 mt-2">AM62A — Smart AI-Guided POCUS</div>
+        <div class="text-xs text-slate-500 mt-0.5">Balanced Linux Edge AI probe with CSI-2 FPGA ingest &amp; H.265 wireless/single-screen</div>
+      </button>
+
+      <button id="tab-am67a" onclick="selectTier('am67a')" class="tier-tab text-left p-4 rounded-xl border-2 transition-all bg-white shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">TIER C · FLAGSHIP</span>
+          <span class="text-[11px] font-mono text-slate-500">4 TOPS + GPU</span>
+        </div>
+        <div class="text-sm font-bold text-slate-900 mt-2">AM67A — All-in-One / 3D POCUS</div>
+        <div class="text-xs text-slate-500 mt-0.5">Dual C7x 4 TOPS, GPU, DMPAC strain/optical flow, PCIe/USB3, multi-display</div>
+      </button>
+    </div>
+
+    <!-- Interactive SVG Diagram Container -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 bg-slate-900 text-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="diagramHeaderTitle" class="font-mono font-semibold">ACTIVE SCHEMATIC: AM275x DDR-Less Wireless Pocket Probe</span>
+        </div>
+        <span class="text-slate-400 text-[11px]">Tip: Click any block below to inspect specs</span>
+      </div>
+
+      <div class="blueprint-light p-3 sm:p-5 overflow-x-auto">
+        <!-- Crisp Responsive Inline SVG -->
+        <svg id="archSvg" viewBox="0 0 1160 470" class="w-full min-w-[920px] h-auto select-none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrowSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+            <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0EA5E9" />
+            </marker>
+            <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#CC0000" />
+            </marker>
+          </defs>
+
+          <!-- Domain Background Labels -->
+          <rect x="10" y="10" width="435" height="330" rx="12" fill="#FFFFFF" fill-opacity="0.65" stroke="#CBD5E1" stroke-dasharray="5,4"/>
+          <text x="22" y="29" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#64748B">ANALOG FRONT-END &amp; HV SIGNAL CHAIN</text>
+
+          <rect x="458" y="10" width="150" height="330" rx="12" fill="#FFFFFF" fill-opacity="0.65" stroke="#CBD5E1" stroke-dasharray="5,4"/>
+          <text x="470" y="29" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#64748B">BEAMFORMING BRIDGE</text>
+
+          <rect x="622" y="10" width="528" height="330" rx="12" fill="#FFFFFF" fill-opacity="0.65" stroke="#CBD5E1" stroke-dasharray="5,4"/>
+          <text x="634" y="29" font-family="JetBrains Mono, monospace" font-size="10" font-weight="600" fill="#64748B">SITARA™ COMPUTE, EDGE AI &amp; CLINICAL OUTPUT</text>
+
+          <!-- 1. TRANSDUCER ARRAY -->
+          <g class="svg-block" id="blk-transducer" onclick="inspectBlock('transducer')">
+            <rect class="block-bg" x="22" y="55" width="110" height="255" rx="10" fill="#FFFFFF" stroke="#0EA5E9" stroke-width="1.6"/>
+            <rect x="22" y="55" width="110" height="30" rx="10" fill="#0EA5E9"/>
+            <rect x="22" y="75" width="110" height="10" fill="#0EA5E9"/>
+            <text x="77" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">1. Transducer</text>
+            <!-- Acoustic waves graphic -->
+            <path d="M 46 118 Q 77 104 108 118" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 54 130 Q 77 119 100 130" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round"/>
+            <path d="M 62 142 Q 77 134 92 142" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round"/>
+            <text x="77" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0F172A">64–128 Elem</text>
+            <text x="77" y="184" text-anchor="middle" font-size="9.5" fill="#475569">PZT / CMUT</text>
+            <line x1="34" y1="200" x2="120" y2="200" stroke="#E2E8F0"/>
+            <text x="77" y="218" text-anchor="middle" font-size="9" fill="#475569">Linear / Convex</text>
+            <text x="77" y="232" text-anchor="middle" font-size="9" fill="#475569">Phased Array</text>
+            <text x="77" y="256" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" fill="#0D9488">2–15 MHz</text>
+            <text x="77" y="294" text-anchor="middle" font-size="8.5" font-weight="600" fill="#0EA5E9">Click to inspect</text>
+          </g>
+
+          <!-- Arrow: Transducer <-> TX7332 -->
+          <line x1="132" y1="125" x2="154" y2="125" stroke="#CC0000" stroke-width="2" marker-end="url(#arrowRed)" marker-start="url(#arrowRed)"/>
+          <text x="143" y="116" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#CC0000">HV</text>
+
+          <!-- 2. HV TRANSMITTER & T/R SWITCH (TX7332) -->
+          <g class="svg-block" id="blk-tx7332" onclick="inspectBlock('tx7332')">
+            <rect class="block-bg" x="158" y="55" width="130" height="122" rx="10" fill="#FFFFFF" stroke="#CC0000" stroke-width="1.6"/>
+            <rect x="158" y="55" width="130" height="28" rx="10" fill="#CC0000"/>
+            <rect x="158" y="73" width="130" height="10" fill="#CC0000"/>
+            <text x="223" y="73" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">2. TI TX7332 (2–4x)</text>
+            <text x="223" y="100" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">32-ch ±100V Pulser</text>
+            <text x="223" y="115" text-anchor="middle" font-size="9" fill="#475569">Active T/R Switch</text>
+            <text x="223" y="130" text-anchor="middle" font-size="9" fill="#475569">200 MHz TX Beamformer</text>
+            <text x="223" y="148" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#CC0000">16.4 mW/ch TX/RX</text>
+            <text x="223" y="167" text-anchor="middle" font-size="8.5" font-weight="600" fill="#64748B">HV Excitation</text>
+          </g>
+
+          <!-- Arrow: TX7332 T/R -> AFE5832LP -->
+          <line x1="223" y1="177" x2="223" y2="197" stroke="#0D9488" stroke-width="2" marker-end="url(#arrowCyan)"/>
+
+          <!-- 3. RECEIVER AFE (AFE5832LP) -->
+          <g class="svg-block" id="blk-afe5832" onclick="inspectBlock('afe5832')">
+            <rect class="block-bg" x="158" y="200" width="130" height="110" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6"/>
+            <rect x="158" y="200" width="130" height="28" rx="10" fill="#0D9488"/>
+            <rect x="158" y="218" width="130" height="10" fill="#0D9488"/>
+            <text x="223" y="218" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">3. AFE5832LP (2x)</text>
+            <text x="223" y="244" text-anchor="middle" font-size="9.5" font-weight="600" fill="#0F172A">32-ch LNA + TGC</text>
+            <text x="223" y="259" text-anchor="middle" font-size="9" fill="#475569">12b 40MSPS / 10b 50MSPS</text>
+            <text x="223" y="274" text-anchor="middle" font-size="9" fill="#475569">Passive CW Mixer</text>
+            <text x="223" y="294" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#0D9488">18.5 mW/ch · LVDS</text>
+          </g>
+
+          <!-- Arrow: AFE5832LP -> FPGA (LVDS) -->
+          <line x1="288" y1="255" x2="318" y2="255" stroke="#475569" stroke-width="2.2" marker-end="url(#arrowSlate)"/>
+          <!-- Arrow: FPGA -> TX7332 (Sync/Trigger) -->
+          <line x1="322" y1="115" x2="292" y2="115" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3,2" marker-end="url(#arrowSlate)"/>
+          <text x="306" y="108" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#64748B">SYNC</text>
+          <text x="303" y="247" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" fill="#475569">LVDS</text>
+
+          <!-- 4. LOW-POWER FRONT-END FPGA -->
+          <g class="svg-block" id="blk-fpga" onclick="inspectBlock('fpga')">
+            <rect class="block-bg" x="322" y="55" width="112" height="255" rx="10" fill="#FFFFFF" stroke="#475569" stroke-width="1.6"/>
+            <rect x="322" y="55" width="112" height="30" rx="10" fill="#334155"/>
+            <rect x="322" y="75" width="112" height="10" fill="#334155"/>
+            <text x="378" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">4. Front-End FPGA</text>
+            <text x="378" y="106" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F172A">1 Gbps LVDS</text>
+            <text x="378" y="120" text-anchor="middle" font-size="9" fill="#475569">Deserializer (16–32L)</text>
+            <line x1="334" y1="136" x2="422" y2="136" stroke="#E2E8F0"/>
+            <text x="378" y="156" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F172A">RX Beamformer</text>
+            <text x="378" y="170" text-anchor="middle" font-size="9" fill="#475569">Delay-and-Sum</text>
+            <text x="378" y="184" text-anchor="middle" font-size="9" fill="#475569">Aperture Control</text>
+            <line x1="334" y1="202" x2="422" y2="202" stroke="#E2E8F0"/>
+            <text x="378" y="222" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F172A">Raw IQ Output</text>
+            <text x="378" y="236" text-anchor="middle" font-size="9" fill="#475569">Packet Formatting</text>
+            <text x="378" y="264" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#475569">Low-Power</text>
+            <text x="378" y="278" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#475569">~0.6–1.0 W</text>
+          </g>
+
+          <!-- Arrow: FPGA -> Interconnect -->
+          <line x1="434" y1="182" x2="465" y2="182" stroke="#0EA5E9" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+
+          <!-- 5. HIGH-SPEED INTERCONNECT BRIDGE (Dynamic) -->
+          <g class="svg-block" id="blk-bridge" onclick="inspectBlock('bridge')">
+            <rect class="block-bg" x="469" y="102" width="128" height="160" rx="10" fill="#F0F9FF" stroke="#0EA5E9" stroke-width="1.8"/>
+            <text x="533" y="124" text-anchor="middle" font-size="10" font-weight="700" fill="#0369A1">5. Data Ingest Link</text>
+            <line x1="481" y1="134" x2="585" y2="134" stroke="#BAE6FD"/>
+            <text id="svg-bridge-line1" x="533" y="158" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0F172A">McASP TDM /</text>
+            <text id="svg-bridge-line2" x="533" y="175" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0F172A">HS-SPI / HyperBus</text>
+            <text id="svg-bridge-sub1" x="533" y="202" text-anchor="middle" font-size="9" fill="#475569">Deterministic DMA</text>
+            <text id="svg-bridge-sub2" x="533" y="216" text-anchor="middle" font-size="9" fill="#475569">Direct to L2 SRAM</text>
+            <text id="svg-bridge-bw" x="533" y="246" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#0D9488">Low-Latency IQ</text>
+          </g>
+
+          <!-- Arrow: Interconnect -> Sitara SoC -->
+          <line x1="597" y1="182" x2="629" y2="182" stroke="#0EA5E9" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+
+          <!-- 6. SELECTED SITARA SoC (Dynamic Internal View) -->
+          <g class="svg-block selected" id="blk-soc" onclick="inspectBlock('soc')">
+            <rect class="block-bg" x="633" y="46" width="290" height="274" rx="12" fill="#FFFFFF" stroke="#CC0000" stroke-width="2.2"/>
+            <rect id="svg-soc-header" x="633" y="46" width="290" height="34" rx="12" fill="#0F172A"/>
+            <rect x="633" y="68" width="290" height="12" fill="#0F172A"/>
+            <text id="svg-soc-title" x="778" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">6. TI Sitara™ AM275x SoC</text>
+
+            <!-- Internal Sub-Blocks (populated dynamically via JS) -->
+            <g id="svg-soc-internals"></g>
+          </g>
+
+          <!-- Arrow: Sitara SoC -> Output -->
+          <line x1="923" y1="182" x2="954" y2="182" stroke="#0D9488" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+
+          <!-- 7. CONNECTIVITY, HMI & STORAGE OUTPUT (Dynamic) -->
+          <g class="svg-block" id="blk-output" onclick="inspectBlock('output')">
+            <rect class="block-bg" x="958" y="55" width="180" height="255" rx="10" fill="#FFFFFF" stroke="#0D9488" stroke-width="1.6"/>
+            <rect x="958" y="55" width="180" height="30" rx="10" fill="#0D9488"/>
+            <rect x="958" y="75" width="180" height="10" fill="#0D9488"/>
+            <text x="1048" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">7. HMI, Wireless &amp; I/O</text>
+            <g id="svg-output-content"></g>
+          </g>
+
+          <!-- 8. POWER & THERMAL RAIL STRIP ALONG BOTTOM -->
+          <g class="svg-block" id="blk-power" onclick="inspectBlock('power')">
+            <rect class="block-bg" x="10" y="356" width="1140" height="102" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.6"/>
+            <rect x="10" y="356" width="1140" height="26" rx="12" fill="#F59E0B"/>
+            <rect x="10" y="372" width="1140" height="10" fill="#F59E0B"/>
+            <text x="26" y="373" font-size="10.5" font-weight="700" fill="#FFFFFF">8. POWER ARCHITECTURE &amp; IEC 60601-1 THERMAL LOOP (&lt;41°C Surface Target)</text>
+
+            <!-- Power sub-boxes -->
+            <rect x="26" y="394" width="195" height="52" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+            <text x="123" y="413" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">Li-Ion + TI BQ25792</text>
+            <text x="123" y="429" text-anchor="middle" font-size="9" fill="#64748B">USB-C PD Charger &amp; Fuel Gauge</text>
+
+            <line x1="221" y1="420" x2="249" y2="420" stroke="#D97706" stroke-width="1.8" marker-end="url(#arrowSlate)"/>
+
+            <rect x="253" y="394" width="210" height="52" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+            <text x="358" y="413" text-anchor="middle" font-size="10" font-weight="700" fill="#CC0000">HV ±70V to ±100V Rail</text>
+            <text x="358" y="429" text-anchor="middle" font-size="9" fill="#64748B">Programmable Boost for TX7332</text>
+
+            <rect x="478" y="394" width="205" height="52" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+            <text x="580" y="413" text-anchor="middle" font-size="10" font-weight="700" fill="#0D9488">Ultra-Low-Noise LDOs</text>
+            <text x="580" y="429" text-anchor="middle" font-size="9" fill="#64748B">Clean Analog Rails for AFE5832LP</text>
+
+            <rect x="698" y="394" width="205" height="52" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+            <text x="800" y="413" text-anchor="middle" font-size="10" font-weight="700" fill="#0369A1">TI PMIC (TPS6594/65219)</text>
+            <text x="800" y="429" text-anchor="middle" font-size="9" fill="#64748B">Core/IO Sequencing: SoC &amp; FPGA</text>
+
+            <rect x="918" y="394" width="216" height="52" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+            <text x="1026" y="413" text-anchor="middle" font-size="10" font-weight="700" fill="#B45309">Thermal Sensor &amp; Throttle</text>
+            <text x="1026" y="429" text-anchor="middle" font-size="9" fill="#64748B">PRF / Frame-Rate Duty-Cycle Loop</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Block Inspector Panel -->
+      <div class="border-t border-slate-200 bg-slate-50/90 p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <span id="inspBadge" class="px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-tiRed text-white">SELECTED BLOCK</span>
+            <h3 id="inspTitle" class="text-lg font-bold text-slate-900">TI Sitara™ AM275x SoC</h3>
+          </div>
+          <span id="inspPart" class="text-xs font-mono font-semibold text-slate-600 bg-white px-3 py-1 rounded-lg border border-slate-200">AM2752-Q1 / AM2754-Q1</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl p-4 border border-slate-200">
+            <div class="text-[11px] font-mono font-semibold uppercase text-slate-400 mb-1.5">Key Specifications</div>
+            <p id="inspSpecs" class="text-xs text-slate-700 leading-relaxed"></p>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-slate-200">
+            <div class="text-[11px] font-mono font-semibold uppercase text-slate-400 mb-1.5">Role in POCUS Pipeline</div>
+            <p id="inspRole" class="text-xs text-slate-700 leading-relaxed"></p>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-slate-200">
+            <div class="text-[11px] font-mono font-semibold uppercase text-slate-400 mb-1.5">Data Rate &amp; Interface</div>
+            <p id="inspInterface" class="text-xs text-slate-700 leading-relaxed"></p>
+          </div>
+          <div class="bg-white rounded-xl p-4 border border-slate-200">
+            <div class="text-[11px] font-mono font-semibold uppercase text-slate-400 mb-1.5">Design Trade-Offs</div>
+            <p id="inspTradeoff" class="text-xs text-slate-700 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. ULTRASOUND PROCESSING PIPELINE ALLOCATION VISUALIZER -->
+  <section id="pipeline" class="py-14 bg-white border-y border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-xs font-mono font-semibold uppercase tracking-wider text-medTeal">Section 02 · Signal Flow</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Ultrasound Processing Pipeline Allocation</h2>
+          <p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
+            Stages 1–3 remain consistent across all tiers using TI's analog front-end and a low-power FPGA. Stages 4–8 map differently across Sitara™ hardware accelerators and companion devices.
+          </p>
+        </div>
+      </div>
+
+      <!-- Stages 1-3 Fixed Front-End Banner -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div class="rounded-xl border border-red-200 bg-red-50/40 p-4">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-6 h-6 rounded-full bg-tiRed text-white text-xs font-bold flex items-center justify-center">1</span>
+            <span class="text-xs font-mono font-bold text-tiRed">TX7332</span>
+          </div>
+          <div class="text-sm font-bold text-slate-900">HV Excitation &amp; T/R Switching</div>
+          <p class="text-xs text-slate-600 mt-1">±100V 3-level pulsing, 200 MHz TX delay profile, and active T/R isolation protecting the receiver LNA.</p>
+        </div>
+        <div class="rounded-xl border border-teal-200 bg-teal-50/40 p-4">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-6 h-6 rounded-full bg-medTeal text-white text-xs font-bold flex items-center justify-center">2</span>
+            <span class="text-xs font-mono font-bold text-medTeal">AFE5832LP</span>
+          </div>
+          <div class="text-sm font-bold text-slate-900">LNA, Digital TGC &amp; 40 MSPS ADC</div>
+          <p class="text-xs text-slate-600 mt-1">Depth-compensated 0–48 dB gain, 12-bit 40 MSPS digitization, passive CW mixer, and 1 Gbps LVDS serialization.</p>
+        </div>
+        <div class="rounded-xl border border-slate-300 bg-slate-100/70 p-4">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-6 h-6 rounded-full bg-slate-700 text-white text-xs font-bold flex items-center justify-center">3</span>
+            <span class="text-xs font-mono font-bold text-slate-700">Front-End FPGA</span>
+          </div>
+          <div class="text-sm font-bold text-slate-900">LVDS Capture &amp; RX Beamforming</div>
+          <p class="text-xs text-slate-600 mt-1">16–32 lane LVDS deserialization, dynamic Delay-and-Sum (DAS) RX beamforming, and IQ packetization.</p>
+        </div>
+      </div>
+
+      <!-- Stages 4-8 Hardware Mapping Matrix -->
+      <div class="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
+        <table class="w-full text-left border-collapse min-w-[780px]">
+          <thead>
+            <tr class="bg-slate-900 text-white text-xs">
+              <th class="py-3.5 px-4 font-semibold w-1/4">Pipeline Stage (4–8)</th>
+              <th class="py-3.5 px-4 font-semibold w-1/4 border-l border-slate-700">
+                <span class="text-red-300 font-mono">AM275x</span> (Pocket Probe)
+              </th>
+              <th class="py-3.5 px-4 font-semibold w-1/4 border-l border-slate-700">
+                <span class="text-sky-300 font-mono">AM62A</span> (AI-Guided POCUS)
+              </th>
+              <th class="py-3.5 px-4 font-semibold w-1/4 border-l border-slate-700">
+                <span class="text-teal-300 font-mono">AM67A</span> (Flagship / 3D)
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 text-xs">
+            <tr class="hover:bg-slate-50">
+              <td class="p-4 font-semibold text-slate-900">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] mr-1.5">4</span>
+                I/Q Demodulation, Envelope &amp; Log Compression
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-red-50 text-tiRed mb-1">C7x DSP #1</span>
+                <div class="text-slate-600">Vector Hilbert transform, envelope detection &amp; log LUT in 2.25 MB L2 SRAM.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-sky-50 text-sky-700 mb-1">C7x DSP</span>
+                <div class="text-slate-600">Shared C7x time-slices IQ demodulation &amp; log compression with AI.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-teal-50 text-teal-700 mb-1">C7x DSP #1</span>
+                <div class="text-slate-600">Dedicated C7x core handles high-frame-rate B-Mode &amp; multi-line IQ.</div>
+              </td>
+            </tr>
+
+            <tr class="hover:bg-slate-50">
+              <td class="p-4 font-semibold text-slate-900">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] mr-1.5">5</span>
+                Geometric Scan Conversion &amp; Speckle Reduction
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-red-50 text-tiRed mb-1">C7x DSP #1/#2</span>
+                <div class="text-slate-600">Bilinear scan conversion &amp; anisotropic speckle filter (or offloaded to tablet GPU).</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-sky-50 text-sky-700 mb-1">VPAC ISP + C7x</span>
+                <div class="text-slate-600">VPAC (315 MP/s) LDC/MSC accelerates polar-to-Cartesian warp &amp; noise filtering.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-teal-50 text-teal-700 mb-1">VPAC3L + 3D GPU</span>
+                <div class="text-slate-600">VPAC3L (600 MP/s) + 3D GPU enables real-time 3D/4D volume rendering &amp; compounding.</div>
+              </td>
+            </tr>
+
+            <tr class="hover:bg-slate-50">
+              <td class="p-4 font-semibold text-slate-900">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] mr-1.5">6</span>
+                Color Flow / PW / CW Doppler FFT Processing
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-red-50 text-tiRed mb-1">C7x DSP #2</span>
+                <div class="text-slate-600">Deterministic autocorrelation, wall-filter &amp; spectral FFT via TI C7x FFTLIB.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-sky-50 text-sky-700 mb-1">C7x DSP + A53</span>
+                <div class="text-slate-600">Color Flow &amp; PW Doppler FFT on C7x; spectral trace formatting on Cortex-A53.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-teal-50 text-teal-700 mb-1">C7x #1 + DMPAC</span>
+                <div class="text-slate-600">Full Color/PW/CW Doppler plus DMPAC Dense Optical Flow for strain elastography.</div>
+              </td>
+            </tr>
+
+            <tr class="hover:bg-slate-50">
+              <td class="p-4 font-semibold text-slate-900">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] mr-1.5">7</span>
+                Real-Time Edge AI Guidance (B-Lines, EF, Vessel, Bladder)
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-red-50 text-tiRed mb-1">MMA2F (Compact)</span>
+                <div class="text-slate-600">Lightweight quantized models (vessel/nerve/bladder) fitting within SRAM ceiling.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-sky-50 text-sky-700 mb-1">C7x + MMA (2 TOPS)</span>
+                <div class="text-slate-600">Real-time TIDL segmentation (Auto-EF, B-lines, needle tracking) at 15–30 fps.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-teal-50 text-teal-700 mb-1">Dual C7x+MMA (4 TOPS)</span>
+                <div class="text-slate-600">2+ concurrent AI models (e.g., Auto-EF + lung B-lines + probe-guidance overlay).</div>
+              </td>
+            </tr>
+
+            <tr class="hover:bg-slate-50">
+              <td class="p-4 font-semibold text-slate-900">
+                <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-200 text-slate-700 font-mono text-[11px] mr-1.5">8</span>
+                Video Encoding, Wireless Streaming &amp; Clinical UI / DICOM
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-slate-100 text-slate-700 mb-1">R5F → Companion Tablet</span>
+                <div class="text-slate-600">Streams compressed frames over CC3351 Wi-Fi 6 / USB 2.0; iOS/Android app handles UI &amp; DICOM.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-sky-50 text-sky-700 mb-1">H.265 Codec + A53</span>
+                <div class="text-slate-600">Hardware H.264/H.265 WebRTC/RTP stream over Wi-Fi 6 or local 5" DPI screen + DICOM.</div>
+              </td>
+              <td class="p-4 border-l border-slate-200">
+                <span class="inline-block px-2 py-0.5 rounded font-mono font-semibold bg-teal-50 text-teal-700 mb-1">GPU + Multi-Display + A53</span>
+                <div class="text-slate-600">Native Qt/Wayland HD touchscreen + external monitor + NVMe DICOM/PACS archive.</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. COMPREHENSIVE HEAD-TO-HEAD COMPARISON TABLE -->
+  <section id="comparison" class="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="mb-8">
+      <span class="text-xs font-mono font-semibold uppercase tracking-wider text-tiRed">Section 03 · Silicon Matrix</span>
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Head-to-Head SoC Comparison: AM275x vs AM62A vs AM67A</h2>
+      <p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
+        Verified hardware specifications across compute, memory, ingest bandwidth, vision acceleration, packaging, and medical compliance readiness.
+      </p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[820px]">
+        <thead>
+          <tr class="bg-slate-900 text-white text-xs">
+            <th class="py-4 px-4 font-semibold w-[22%]">Specification</th>
+            <th class="py-4 px-4 font-semibold w-[26%] border-l border-slate-700">
+              <div class="text-sm font-bold text-white">AM275x</div>
+              <div class="text-[11px] font-mono text-red-300">AM2752-Q1 / AM2754-Q1</div>
+            </th>
+            <th class="py-4 px-4 font-semibold w-[26%] border-l border-slate-700">
+              <div class="text-sm font-bold text-white">AM62A</div>
+              <div class="text-[11px] font-mono text-sky-300">AM62A7 (Edge AI)</div>
+            </th>
+            <th class="py-4 px-4 font-semibold w-[26%] border-l border-slate-700">
+              <div class="text-sm font-bold text-white">AM67A</div>
+              <div class="text-[11px] font-mono text-teal-300">AM67A94 (w/ GPU) / AM67A74</div>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 text-xs text-slate-700">
+          <tr class="bg-slate-50/70">
+            <td class="p-3.5 font-semibold text-slate-900">Target POCUS Class</td>
+            <td class="p-3.5 border-l border-slate-200 font-medium text-tiRed">DDR-Less Wireless Pocket Probe (Headless)</td>
+            <td class="p-3.5 border-l border-slate-200 font-medium text-sky-700">Smart AI-Guided Wireless / Single-Screen Handheld</td>
+            <td class="p-3.5 border-l border-slate-200 font-medium text-teal-700">Flagship All-in-One / 3D &amp; Elastography Scanner</td>
+          </tr>
+          <tr>
+            <td class="p-3.5 font-semibold text-slate-900">Application &amp; Real-Time CPUs</td>
+            <td class="p-3.5 border-l border-slate-200">Up to Quad 1 GHz Lockstep Arm Cortex-R5F (No Cortex-A)</td>
+            <td class="p-3.5 border-l border-slate-200">Quad 1.4 GHz Cortex-A53 + 2x Cortex-R5F (DM/MCU)</td>
+            <td class="p-3.5 border-l border-slate-200">Quad 1.4 GHz Cortex-A53 + 3x Cortex-R5F</td>
+          </tr>
+          <tr class="bg-slate-50/50">
+            <td class="p-3.5 font-semibold text-slate-900">DSP &amp; Edge AI Compute</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">2x 1 GHz C7x (80 GFLOPS) + MMA2F</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">1x C7x + MMA (2 TOPS / 40 GFLOPS, 1.25 MB L2 ECC)</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">2x C7x + MMA (4 TOPS / 80 GFLOPS, 2.25 MB L2 ECC ea)</td>
+          </tr>
+          <tr>
+            <td class="p-3.5 font-semibold text-slate-900">Memory Architecture</td>
+            <td class="p-3.5 border-l border-slate-200"><strong class="text-slate-900">DDR-Less:</strong> ~10.75 MB On-Chip ECC SRAM + OptiFlash OSPI XIP</td>
+            <td class="p-3.5 border-l border-slate-200">32-bit LPDDR4 (up to 3733 MT/s, up to 8 GB) with Inline ECC</td>
+            <td class="p-3.5 border-l border-slate-200">32-bit LPDDR4 (up to 4000 MT/s, up to 8 GB) with Inline ECC</td>
+          </tr>
+          <tr class="bg-slate-50/50">
+            <td class="p-3.5 font-semibold text-slate-900">FPGA-to-SoC Data Ingest</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">5x McASP TDM / HS-SPI / HyperBus</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">1x 4-Lane MIPI CSI-2 (up to 2.5 Gbps/lane)</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">PCIe Gen3 1-Lane or up to 4x MIPI CSI-2</td>
+          </tr>
+          <tr>
+            <td class="p-3.5 font-semibold text-slate-900">Vision / ISP / Optical Flow</td>
+            <td class="p-3.5 border-l border-slate-200 text-slate-400">None (DSP-only image processing)</td>
+            <td class="p-3.5 border-l border-slate-200">VPAC ISP (315 MP/s) — LDC, MSC, Noise Filter</td>
+            <td class="p-3.5 border-l border-slate-200">VPAC3L (600 MP/s) + <strong class="text-teal-700">DMPAC</strong> (Dense Optical Flow / Elastography)</td>
+          </tr>
+          <tr class="bg-slate-50/50">
+            <td class="p-3.5 font-semibold text-slate-900">Display &amp; GPU Support</td>
+            <td class="p-3.5 border-l border-slate-200 text-slate-400">None (Companion Phone/Tablet UI)</td>
+            <td class="p-3.5 border-l border-slate-200">1x DPI Display (up to 2048×1080), No 3D GPU</td>
+            <td class="p-3.5 border-l border-slate-200">Up to 3 Displays (MIPI-DSI / OLDI / DPI) + <strong class="text-teal-700">3D GPU</strong> (AM67A94)</td>
+          </tr>
+          <tr>
+            <td class="p-3.5 font-semibold text-slate-900">Video Encode / Decode</td>
+            <td class="p-3.5 border-l border-slate-200 text-slate-400">None (Software / Raw IQ / Tile Compression)</td>
+            <td class="p-3.5 border-l border-slate-200">Hardware H.264 / H.265 Codec (up to 4K)</td>
+            <td class="p-3.5 border-l border-slate-200">Hardware H.264 / H.265 Codec (Multi-Stream)</td>
+          </tr>
+          <tr class="bg-slate-50/50">
+            <td class="p-3.5 font-semibold text-slate-900">High-Speed I/O</td>
+            <td class="p-3.5 border-l border-slate-200">2-port GbE TSN, 1x USB 2.0, 5x CAN-FD</td>
+            <td class="p-3.5 border-l border-slate-200">2-port GbE, 2x USB 2.0, 3x CAN-FD</td>
+            <td class="p-3.5 border-l border-slate-200">PCIe Gen3 / USB 3.1 Gen1 / SGMII (2 shared SERDES), 2-port GbE</td>
+          </tr>
+          <tr>
+            <td class="p-3.5 font-semibold text-slate-900">Package &amp; Pitch</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">15.8 × 15.8 mm, 0.8 mm pitch</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">18 × 18 mm, 0.8 mm pitch</td>
+            <td class="p-3.5 border-l border-slate-200 font-mono">18 × 18 mm, 0.65 mm pitch</td>
+          </tr>
+          <tr class="bg-slate-50/50">
+            <td class="p-3.5 font-semibold text-slate-900">OS &amp; SDK Ecosystem</td>
+            <td class="p-3.5 border-l border-slate-200">FreeRTOS / Bare-Metal (MCU+ SDK)</td>
+            <td class="p-3.5 border-l border-slate-200">Processor SDK Linux for Edge AI (TIDL, GStreamer)</td>
+            <td class="p-3.5 border-l border-slate-200">Processor SDK Linux for Edge AI (TIDL, Wayland, GPU)</td>
+          </tr>
+          <tr>
+            <td class="p-3.5 font-semibold text-slate-900">Security &amp; Safety</td>
+            <td class="p-3.5 border-l border-slate-200">Dual-M4F HSM, SECDED ECC everywhere, OptiFlash FOTA/OTFA, minimal EU CRA SBOM</td>
+            <td class="p-3.5 border-l border-slate-200">HSM Secure Boot, Inline ECC LPDDR4, Linux CVE management required</td>
+            <td class="p-3.5 border-l border-slate-200">HSM Secure Boot, Inline ECC LPDDR4, Isolated R5F safety islands</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. INTERACTIVE POCUS SYSTEM CONFIGURATOR & THERMAL/POWER ADVISOR -->
+  <section id="configurator" class="py-14 bg-slate-900 text-white border-y border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-sky-400">Section 04 · Interactive Tool</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">POCUS System Configurator &amp; Thermal/Power Advisor</h2>
+        <p class="text-sm text-slate-300 mt-1.5 max-w-2xl">
+          Select your target form factor, clinical imaging modes, and system constraints to generate an optimized Sitara™ architecture recommendation and IEC 60601-1 continuous thermal budget estimate.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Controls (5 cols) -->
+        <div class="lg:col-span-5 bg-slate-800/80 border border-slate-700 rounded-2xl p-6 space-y-6">
+          <!-- Form Factor -->
+          <div>
+            <label class="block text-xs font-mono font-semibold uppercase tracking-wider text-sky-400 mb-3">1. Target Form Factor</label>
+            <div class="space-y-2">
+              <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-700 bg-slate-900/60 cursor-pointer hover:border-sky-500/60 transition">
+                <input type="radio" name="formFactor" value="pocket" checked onchange="updateConfigurator()" class="mt-0.5 accent-sky-500">
+                <div>
+                  <div class="text-sm font-semibold text-white">Wireless Pocket Probe</div>
+                  <div class="text-xs text-slate-400">Headless handpiece streaming to iOS/Android tablet</div>
+                </div>
+              </label>
+              <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-700 bg-slate-900/60 cursor-pointer hover:border-sky-500/60 transition">
+                <input type="radio" name="formFactor" value="handheld" onchange="updateConfigurator()" class="mt-0.5 accent-sky-500">
+                <div>
+                  <div class="text-sm font-semibold text-white">Integrated-Screen Handheld</div>
+                  <div class="text-xs text-slate-400">Built-in 5–6" display + optional wireless cast</div>
+                </div>
+              </label>
+              <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-700 bg-slate-900/60 cursor-pointer hover:border-sky-500/60 transition">
+                <input type="radio" name="formFactor" value="flagship" onchange="updateConfigurator()" class="mt-0.5 accent-sky-500">
+                <div>
+                  <div class="text-sm font-semibold text-white">Flagship Tablet / Cart-Lite</div>
+                  <div class="text-xs text-slate-400">High-res touchscreen + external monitor + 3D/4D UI</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Imaging Modes -->
+          <div>
+            <label class="block text-xs font-mono font-semibold uppercase tracking-wider text-teal-400 mb-3">2. Clinical Imaging Modes</label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900/40 border border-slate-700/70 opacity-80">
+                <input type="checkbox" checked disabled class="accent-teal-500">
+                <span>B-Mode (Baseline)</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900/60 border border-slate-700 cursor-pointer hover:border-teal-500/60">
+                <input type="checkbox" id="cfg-doppler" checked onchange="updateConfigurator()" class="accent-teal-500">
+                <span>Color &amp; PW Doppler</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900/60 border border-slate-700 cursor-pointer hover:border-teal-500/60">
+                <input type="checkbox" id="cfg-elastography" onchange="updateConfigurator()" class="accent-teal-500">
+                <span>Strain Elastography / Optical Flow</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900/60 border border-slate-700 cursor-pointer hover:border-teal-500/60">
+                <input type="checkbox" id="cfg-multiai" onchange="updateConfigurator()" class="accent-teal-500">
+                <span>Multi-Model Edge AI (2+ concurrent)</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Connectivity & Constraints -->
+          <div>
+            <label class="block text-xs font-mono font-semibold uppercase tracking-wider text-amber-400 mb-3">3. Connectivity &amp; Supply Chain</label>
+            <div class="space-y-2 text-xs">
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900/60 border border-slate-700 cursor-pointer hover:border-amber-500/60">
+                <input type="checkbox" id="cfg-h265" onchange="updateConfigurator()" class="accent-amber-500">
+                <span>Wi-Fi 6 Live H.265 Video Stream (Hardware Codec)</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900/60 border border-slate-700 cursor-pointer hover:border-amber-500/60">
+                <input type="checkbox" id="cfg-nvme" onchange="updateConfigurator()" class="accent-amber-500">
+                <span>Local NVMe / USB 3.1 Raw RF Data Capture</span>
+              </label>
+              <label class="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-900/60 border border-slate-700 cursor-pointer hover:border-amber-500/60">
+                <input type="checkbox" id="cfg-ddrless" checked onchange="updateConfigurator()" class="accent-amber-500">
+                <span>DDR-Less Supply Chain &amp; Minimal CRA SBOM Priority</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Output Advisor (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col gap-5">
+          <!-- Recommendation Card -->
+          <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Recommended Sitara™ Processor</span>
+              <span id="cfg-badge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-tiRed text-white">TIER A · DDR-LESS RTOS</span>
+            </div>
+            <div id="cfg-soc-name" class="text-2xl sm:text-3xl font-extrabold text-white">TI Sitara™ AM275x (AM2754-Q1)</div>
+            <p id="cfg-rationale" class="text-sm text-slate-300 mt-2 leading-relaxed"></p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5 pt-5 border-t border-slate-700/80">
+              <div>
+                <div class="text-[11px] font-mono uppercase text-sky-400 mb-1">FPGA-to-SoC Interconnect</div>
+                <div id="cfg-link" class="text-xs text-slate-200 font-medium"></div>
+              </div>
+              <div>
+                <div class="text-[11px] font-mono uppercase text-teal-400 mb-1">Wireless &amp; Clinical UI Strategy</div>
+                <div id="cfg-ui" class="text-xs text-slate-200 font-medium"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thermal & Power Budget Estimator -->
+          <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6 flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <div class="text-xs font-mono uppercase tracking-wider text-amber-400">Active Handpiece Power &amp; Thermal Advisor</div>
+                <div class="text-xs text-slate-400 mt-0.5">Target continuous handheld envelope: 4.0–5.0 W (IEC 60601-1 &lt;41–43°C skin contact)</div>
+              </div>
+              <div class="text-right">
+                <span id="cfg-total-w" class="text-2xl font-mono font-bold text-white">3.6 W</span>
+                <span id="cfg-thermal-status" class="block text-[11px] font-mono font-semibold text-emerald-400">WITHIN CONTINUOUS LIMIT</span>
+              </div>
+            </div>
+
+            <!-- Stacked Power Progress Bar (Scale 0 to 8W) -->
+            <div class="relative mt-4 mb-2">
+              <div class="w-full h-5 bg-slate-900 rounded-full overflow-hidden flex border border-slate-700">
+                <div id="bar-afe" class="bg-tiRed h-full transition-all duration-300" style="width: 20%" title="TX7332 + AFE5832LP"></div>
+                <div id="bar-fpga" class="bg-slate-400 h-full transition-all duration-300" style="width: 12%" title="Front-End FPGA"></div>
+                <div id="bar-soc" class="bg-sky-500 h-full transition-all duration-300" style="width: 18%" title="Sitara SoC + Memory"></div>
+                <div id="bar-io" class="bg-teal-400 h-full transition-all duration-300" style="width: 10%" title="Wireless / UI / Storage"></div>
+              </div>
+              <!-- 5W Marker Line (5/8 = 62.5%) -->
+              <div class="absolute top-0 bottom-0 border-r-2 border-dashed border-amber-400" style="left: 62.5%">
+                <span class="absolute -top-5 -right-5 text-[10px] font-mono text-amber-300 whitespace-nowrap">5.0W Limit</span>
+              </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-[11px] font-mono">
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-tiRed"></span>TX+AFE: <strong id="val-afe" class="text-white">1.3W</strong></div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-slate-400"></span>FPGA: <strong id="val-fpga" class="text-white">0.7W</strong></div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>SoC: <strong id="val-soc" class="text-white">1.0W</strong></div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-teal-400"></span>WiFi/UI: <strong id="val-io" class="text-white">0.6W</strong></div>
+            </div>
+
+            <!-- Automatic Thermal Duty-Cycling Tip -->
+            <div id="cfg-thermal-tip" class="mt-4 p-3.5 rounded-xl bg-slate-900/80 border border-slate-700 text-xs text-slate-300 leading-relaxed">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. SOFTWARE STACK, EDGE AI & MEDICAL COMPLIANCE -->
+  <section id="software" class="py-14 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="mb-8">
+      <span class="text-xs font-mono font-semibold uppercase tracking-wider text-medTeal">Section 05 · Software &amp; Regulatory</span>
+      <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Software Stack, Edge AI &amp; Medical Compliance</h2>
+      <p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
+        Choosing between FreeRTOS (AM275x) and Linux Edge AI (AM62A/AM67A) directly shapes boot time, AI deployment workflow, DICOM connectivity, and EU Cyber Resilience Act (CRA) lifecycle overhead.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Column 1: AM275x RTOS Stack -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <div class="text-xs font-mono text-red-300">AM275x · REAL-TIME DETERMINISTIC</div>
+            <h3 class="text-lg font-bold mt-0.5">FreeRTOS / Bare-Metal MCU+ SDK</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded text-[11px] font-mono bg-tiRed/20 text-red-200 border border-tiRed/40">&lt;1s Boot</span>
+        </div>
+        <div class="p-6 space-y-4 text-sm text-slate-700">
+          <div class="flex gap-3">
+            <div class="w-1.5 rounded-full bg-tiRed shrink-0"></div>
+            <div>
+              <div class="font-bold text-slate-900">Optimized C7x Signal Libraries</div>
+              <p class="text-xs text-slate-600 mt-0.5">Direct access to TI <code class="font-mono text-slate-800">C7x DSPLIB</code>, <code class="font-mono text-slate-800">FFTLIB</code>, and <code class="font-mono text-slate-800">MATHLIB</code> for deterministic envelope detection, Doppler FFTs, and FIR filtering out of ECC L2 SRAM.</p>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-1.5 rounded-full bg-tiRed shrink-0"></div>
+            <div>
+              <div class="font-bold text-slate-900">Minimal EU CRA &amp; FDA Cybersecurity Footprint</div>
+              <p class="text-xs text-slate-600 mt-0.5">No Linux kernel or package manager means an ultra-small SBOM, drastically reducing 5+ year CVE triage and security patching overhead.</p>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-1.5 rounded-full bg-tiRed shrink-0"></div>
+            <div>
+              <div class="font-bold text-slate-900">OptiFlash A/B FOTA &amp; OTFA Encryption</div>
+              <p class="text-xs text-slate-600 mt-0.5">Zero-downtime A/B firmware updates over OSPI with On-The-Fly AES (OTFA) XIP encryption protecting proprietary beamforming &amp; AI IP in external flash.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: AM62A / AM67A Linux Stack -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <div class="text-xs font-mono text-sky-300">AM62A &amp; AM67A · LINUX EDGE AI</div>
+            <h3 class="text-lg font-bold mt-0.5">Processor SDK Linux for Edge AI</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded text-[11px] font-mono bg-sky-500/20 text-sky-200 border border-sky-400/40">TIDL + GStreamer</span>
+        </div>
+        <div class="p-6 space-y-4 text-sm text-slate-700">
+          <div class="flex gap-3">
+            <div class="w-1.5 rounded-full bg-medCyan shrink-0"></div>
+            <div>
+              <div class="font-bold text-slate-900">TIDL Edge AI Compilation</div>
+              <p class="text-xs text-slate-600 mt-0.5">Compile standard <code class="font-mono text-slate-800">ONNX</code>, <code class="font-mono text-slate-800">TFLite</code>, and <code class="font-mono text-slate-800">PyTorch</code> clinical models directly to C7x + MMA (2–4 TOPS) for Auto-EF, B-line scoring, and needle guidance.</p>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-1.5 rounded-full bg-medCyan shrink-0"></div>
+            <div>
+              <div class="font-bold text-slate-900">Hardware H.265 Streaming &amp; Clinical UI</div>
+              <p class="text-xs text-slate-600 mt-0.5">Low-latency GStreamer H.265 RTP/WebRTC streaming to clinician tablets, plus native <code class="font-mono text-slate-800">Qt / Wayland / Flutter</code> touch UIs on AM62A/AM67A.</p>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-1.5 rounded-full bg-medCyan shrink-0"></div>
+            <div>
+              <div class="font-bold text-slate-900">Hospital IT: DICOM, PACS &amp; HL7 Integration</div>
+              <p class="text-xs text-slate-600 mt-0.5">Full Linux networking stack enables native TLS 1.3, enterprise Wi-Fi (WPA3-Enterprise), DICOM Store/Worklist, and HL7 EHR interoperability.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. HONEST ENGINEERING TRADE-OFFS & ARCHITECTURE GUARDRAILS -->
+  <section id="tradeoffs" class="py-14 bg-slate-100 border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-xs font-mono font-semibold uppercase tracking-wider text-amber-700">Section 06 · Architecture Guardrails</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">Honest Engineering Trade-Offs &amp; Design Boundaries</h2>
+        <p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
+          Practical hardware constraints to account for before schematic capture and PCB layout.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Guardrail 1 -->
+        <div class="bg-white rounded-xl p-5 border-l-4 border-slate-700 shadow-sm">
+          <div class="text-xs font-mono font-bold text-slate-500 uppercase">01 · Analog-to-Digital Ingest</div>
+          <h3 class="text-base font-bold text-slate-900 mt-1">Why a Low-Power Front-End FPGA Is Still Required</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            None of the three Sitara™ SoCs natively capture 16–32 lanes of 1 Gbps LVDS directly from <code class="font-mono text-slate-800">AFE5832LP</code>. A compact, low-power FPGA (~0.6–1.0 W) is mandatory to handle LVDS deserialization, precise TX/RX aperture timing, and initial Delay-and-Sum (DAS) RX beamforming before handing clean IQ data to the Sitara™ processor.
+          </p>
+        </div>
+
+        <!-- Guardrail 2 -->
+        <div class="bg-white rounded-xl p-5 border-l-4 border-tiRed shadow-sm">
+          <div class="text-xs font-mono font-bold text-tiRed uppercase">02 · AM275x Boundaries</div>
+          <h3 class="text-base font-bold text-slate-900 mt-1">Headless Architecture Only — Keep UI on the Tablet</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            <code class="font-mono text-slate-800">AM275x</code> has <strong>no MIPI CSI-2</strong>, <strong>no display controller</strong>, and <strong>no hardware H.265 encoder</strong>. Do not force a large local touchscreen or heavy DICOM database onto it; pair it with a clinician's iOS/Android tablet over Wi-Fi 6 or USB 2.0 so AM275x focuses 100% on deterministic DSP and compact edge AI inside its ~10.75 MB SRAM.
+          </p>
+        </div>
+
+        <!-- Guardrail 3 -->
+        <div class="bg-white rounded-xl p-5 border-l-4 border-medCyan shadow-sm">
+          <div class="text-xs font-mono font-bold text-sky-700 uppercase">03 · AM62A Boundaries</div>
+          <h3 class="text-base font-bold text-slate-900 mt-1">Single CSI-2, No 3D GPU &amp; USB 2.0 Only</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            <code class="font-mono text-slate-800">AM62A</code> is the sweet spot for single-stream wireless or 5" handheld AI probes, but it provides only <strong>1× 4-lane CSI-2</strong>, <strong>no 3D GPU</strong>, and <strong>USB 2.0 only</strong> (no PCIe or USB 3.1). If your roadmap requires 3D/4D volume rendering, multi-probe simultaneous ingest, or high-speed NVMe raw RF logging, step up to AM67A.
+          </p>
+        </div>
+
+        <!-- Guardrail 4 -->
+        <div class="bg-white rounded-xl p-5 border-l-4 border-medTeal shadow-sm">
+          <div class="text-xs font-mono font-bold text-teal-700 uppercase">04 · AM67A SERDES &amp; SKU Planning</div>
+          <h3 class="text-base font-bold text-slate-900 mt-1">Shared 2-Lane SERDES &amp; AM67A94 vs. AM67A74</h3>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            On <code class="font-mono text-slate-800">AM67A</code>, <strong>PCIe Gen3, USB 3.1 Gen1, and SGMII share 2 SERDES lanes total</strong> — plan lane allocation carefully (e.g., 1 lane PCIe for FPGA/NVMe + 1 lane USB 3.1) before schematic capture. Also select <code class="font-mono text-slate-800">AM67A94</code> when you need the 3D GPU for rich UI/3D volumes, or <code class="font-mono text-slate-800">AM67A74</code> to save BOM/power if headless.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 py-8 border-t border-slate-800 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div>
+        <span class="font-semibold text-slate-200">Handheld Ultrasound (POCUS) Reference Architecture</span> · TI Sitara™ AM275x, AM62A &amp; AM67A
+      </div>
+      <div class="font-mono text-[11px] text-slate-500">
+        Engineering Evaluation Blueprint · Verify final thermal &amp; IEC 60601-1 compliance on target PCB
+      </div>
+    </div>
+  </footer>
+
+  <!-- Interactive Application Logic -->
+  <script>
+    // Mobile menu toggle
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    });
+
+    // Current state
+    let currentTier = 'am275';
+    let currentBlock = 'soc';
+
+    // Data dictionary for each Sitara Tier
+    const tierData = {
+      am275: {
+        headerTitle: 'ACTIVE SCHEMATIC: AM275x — DDR-Less Wireless Pocket Probe',
+        socTitle: '6. TI Sitara™ AM275x SoC',
+        socPart: 'AM2752-Q1 / AM2754-Q1',
+        bridge: {
+          line1: 'McASP TDM /',
+          line2: 'HS-SPI / HyperBus',
+          sub1: 'Deterministic DMA',
+          sub2: 'Direct to L2 SRAM',
+          bw: 'Low-Latency IQ',
+          specs: '5x McASP (TDM up to 50 MHz), 5x SPI, or HyperBus interface bridging FPGA beamformed IQ directly into on-chip SRAM.',
+          role: 'Transfers post-beamformed I/Q lines without requiring MIPI CSI-2 or external DRAM frame buffers.',
+          iface: 'Deterministic DMA streaming into 2.25 MB L2 ECC SRAM per C7x core.',
+          tradeoff: 'Lower peak bandwidth than 4-lane CSI-2 or PCIe Gen3; ideal for 2D B-Mode + Doppler pocket probes.'
+        },
+        soc: {
+          specs: 'Quad 1 GHz Lockstep R5F, Dual 1 GHz C7x (80 GFLOPS) + MMA2F, ~10.75 MB On-Chip ECC SRAM (DDR-less), 5x McASP, 2-port GbE TSN, USB 2.0, Dual-M4F HSM, OptiFlash OSPI FOTA/OTFA.',
+          role: 'Runs I/Q demodulation, envelope/log compression, Doppler FFTs, and compact quantized Edge AI models in FreeRTOS with <1s boot.',
+          iface: 'DDR-less execution via OptiFlash OSPI XIP; streams processed frames out over USB 2.0 or SDIO/SPI to Wi-Fi 6.',
+          tradeoff: 'No display controller, no CSI-2, no hardware H.265 encoder. Eliminates DDR4/LPDDR4 supply risk and shrinks EU CRA SBOM.'
+        },
+        output: {
+          title: 'Wireless & Companion Tablet',
+          part: 'TI CC3351 Wi-Fi 6 + BLE 5.4 / USB 2.0',
+          specs: 'TI CC3351 companion Wi-Fi 6 + BLE 5.4 module (SDIO/SPI) or USB 2.0 cable link to iOS/Android clinician tablet.',
+          role: 'Offloads high-resolution clinical display, touch gestures, cine-loop recording, and DICOM/PACS upload to the tablet.',
+          iface: 'USB 2.0 (480 Mbps) or Wi-Fi 6 UDP/TCP compressed frame streaming.',
+          tradeoff: 'Lowest handpiece BOM and thermal dissipation; requires maintaining companion iOS/Android mobile apps.'
+        },
+        socInternalsSVG: `
+          <rect x="645" y="90" width="128" height="52" rx="6" fill="#FEF2F2" stroke="#FCA5A5"/>
+          <text x="709" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#991B1B">Quad 1 GHz R5F</text>
+          <text x="709" y="125" text-anchor="middle" font-size="8.5" fill="#7F1D1D">Lockstep · FreeRTOS</text>
+
+          <rect x="783" y="90" width="128" height="52" rx="6" fill="#FEF2F2" stroke="#CC0000"/>
+          <text x="847" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#CC0000">2x 1 GHz C7x + MMA2F</text>
+          <text x="847" y="125" text-anchor="middle" font-size="8.5" fill="#7F1D1D">80 GFLOPS · Compact AI</text>
+
+          <rect x="645" y="152" width="266" height="44" rx="6" fill="#F8FAFC" stroke="#94A3B8"/>
+          <text x="778" y="170" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F172A">~10.75 MB On-Chip ECC SRAM (DDR-Less)</text>
+          <text x="778" y="185" text-anchor="middle" font-size="8.5" fill="#475569">2.25 MB L2 ECC per C7x · Zero External DRAM</text>
+
+          <rect x="645" y="206" width="128" height="46" rx="6" fill="#F0F9FF" stroke="#BAE6FD"/>
+          <text x="709" y="225" text-anchor="middle" font-size="9" font-weight="700" fill="#0369A1">5x McASP · USB 2.0</text>
+          <text x="709" y="240" text-anchor="middle" font-size="8.5" fill="#475569">2-Port GbE TSN</text>
+
+          <rect x="783" y="206" width="128" height="46" rx="6" fill="#F0FDF4" stroke="#BBF7D0"/>
+          <text x="847" y="225" text-anchor="middle" font-size="9" font-weight="700" fill="#166534">Dual-M4F HSM</text>
+          <text x="847" y="240" text-anchor="middle" font-size="8.5" fill="#475569">OptiFlash FOTA / OTFA</text>
+
+          <text x="778" y="306" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#CC0000">15.8 × 15.8 mm · 0.8 mm Pitch</text>
+        `,
+        outputSVG: `
+          <rect x="970" y="98" width="156" height="62" rx="8" fill="#F0FDFA" stroke="#5EEAD4"/>
+          <text x="1048" y="119" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">TI CC3351 Wi-Fi 6</text>
+          <text x="1048" y="134" text-anchor="middle" font-size="9" fill="#475569">+ BLE 5.4 Pairing</text>
+          <text x="1048" y="149" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#0D9488">SDIO / SPI Link</text>
+
+          <rect x="970" y="172" width="156" height="54" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="1048" y="193" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">USB 2.0 Tether</text>
+          <text x="1048" y="210" text-anchor="middle" font-size="9" fill="#475569">Direct Phone / Tablet</text>
+
+          <rect x="970" y="238" width="156" height="56" rx="8" fill="#EFF6FF" stroke="#BFDBFE"/>
+          <text x="1048" y="259" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">Companion Tablet App</text>
+          <text x="1048" y="276" text-anchor="middle" font-size="8.5" fill="#475569">Clinical UI · DICOM · Cloud</text>
+        `
+      },
+
+      am62a: {
+        headerTitle: 'ACTIVE SCHEMATIC: AM62A — Smart AI-Guided POCUS',
+        socTitle: '6. TI Sitara™ AM62A (AM62A7)',
+        socPart: 'AM62A7 (Edge AI Vision SoC)',
+        bridge: {
+          line1: '4-Lane MIPI CSI-2',
+          line2: 'Up to 2.5 Gbps/lane',
+          sub1: 'FPGA CSI-2 TX IP',
+          sub2: '10 Gbps Aggregate',
+          bw: 'Raw IQ / B-Mode',
+          specs: '1x 4-lane MIPI CSI-2 RX interface (up to 2.5 Gbps/lane) accepting packetized beamformed ultrasound frames from the FPGA.',
+          role: 'Delivers high-bandwidth, low-overhead frame ingest directly into LPDDR4 or VPAC ISP pipeline.',
+          iface: 'Standard MIPI D-PHY 4-lane link with zero CPU copy overhead.',
+          tradeoff: 'Requires lightweight MIPI CSI-2 TX logic in the FPGA; single CSI-2 port limits simultaneous dual-probe ingest.'
+        },
+        soc: {
+          specs: 'Quad 1.4 GHz Cortex-A53, 1x C7x + MMA (2 TOPS / 40 GFLOPS, 1.25 MB L2 ECC), 2x R5F, VPAC ISP (315 MP/s), 1x 4-lane CSI-2, H.264/H.265 4K Codec, 1x DPI Display (2048×1080), 32-bit LPDDR4 Inline ECC, 2x USB 2.0.',
+          role: 'Runs Linux Edge AI (TIDL) for real-time B-line, Auto-EF, and vessel guidance alongside VPAC scan conversion and hardware H.265 streaming.',
+          iface: 'MIPI CSI-2 ingest from FPGA; outputs H.265 WebRTC/RTP over Wi-Fi 6 or drives a local 5" DPI touchscreen.',
+          tradeoff: 'No 3D GPU and USB 2.0 only (no PCIe/USB 3.1). Best balance of 2 TOPS AI, H.265 codec, and handheld power.'
+        },
+        output: {
+          title: 'H.265 Wireless or 5" DPI Screen',
+          part: 'TI CC3351 Wi-Fi 6 + Optional 5" DPI LCD',
+          specs: 'Hardware H.265 stream over TI CC3351 Wi-Fi 6 to clinician tablets, OR integrated 5–6" DPI display (up to 2048×1080) + eMMC DICOM storage.',
+          role: 'Enables smooth 30–60 fps wireless clinical viewing with low latency, or self-contained handheld scanning.',
+          iface: 'SDIO Wi-Fi 6, 24-bit RGB DPI display, 2x USB 2.0.',
+          tradeoff: 'Single DPI display without 3D GPU suits 2D clinical UIs (Qt/LinuxFB) rather than heavy 3D volume rendering.'
+        },
+        socInternalsSVG: `
+          <rect x="645" y="90" width="128" height="52" rx="6" fill="#F0F9FF" stroke="#7DD3FC"/>
+          <text x="709" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369A1">Quad 1.4 GHz A53</text>
+          <text x="709" y="125" text-anchor="middle" font-size="8.5" fill="#0C4A6E">+ 2x R5F · Linux</text>
+
+          <rect x="783" y="90" width="128" height="52" rx="6" fill="#E0F2FE" stroke="#0EA5E9"/>
+          <text x="847" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369A1">1x C7x + MMA (2 TOPS)</text>
+          <text x="847" y="125" text-anchor="middle" font-size="8.5" fill="#0C4A6E">40 GFLOPS · 1.25M L2</text>
+
+          <rect x="645" y="152" width="128" height="44" rx="6" fill="#F0FDFA" stroke="#5EEAD4"/>
+          <text x="709" y="170" text-anchor="middle" font-size="9" font-weight="700" fill="#0F766E">VPAC ISP (315 MP/s)</text>
+          <text x="709" y="185" text-anchor="middle" font-size="8.5" fill="#475569">Scan Conv &amp; Denoise</text>
+
+          <rect x="783" y="152" width="128" height="44" rx="6" fill="#FEF3C7" stroke="#FCD34D"/>
+          <text x="847" y="170" text-anchor="middle" font-size="9" font-weight="700" fill="#92400E">H.264 / H.265 Codec</text>
+          <text x="847" y="185" text-anchor="middle" font-size="8.5" fill="#78350F">4K Hardware Encode</text>
+
+          <rect x="645" y="206" width="266" height="46" rx="6" fill="#F8FAFC" stroke="#94A3B8"/>
+          <text x="778" y="225" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F172A">32-bit LPDDR4 Inline ECC (up to 8 GB)</text>
+          <text x="778" y="240" text-anchor="middle" font-size="8.5" fill="#475569">1x 4-Lane CSI-2 · 1x DPI Display · 2x USB 2.0 · HSM</text>
+
+          <text x="778" y="306" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#0369A1">18 × 18 mm · 0.8 mm Pitch</text>
+        `,
+        outputSVG: `
+          <rect x="970" y="98" width="156" height="62" rx="8" fill="#F0FDFA" stroke="#5EEAD4"/>
+          <text x="1048" y="119" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">CC3351 Wi-Fi 6</text>
+          <text x="1048" y="134" text-anchor="middle" font-size="9" fill="#475569">Live H.265 WebRTC</text>
+          <text x="1048" y="149" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#0D9488">Low-Latency Stream</text>
+
+          <rect x="970" y="172" width="156" height="54" rx="8" fill="#EFF6FF" stroke="#93C5FD"/>
+          <text x="1048" y="193" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">5" DPI Touchscreen</text>
+          <text x="1048" y="210" text-anchor="middle" font-size="9" fill="#475569">Up to 2048×1080</text>
+
+          <rect x="970" y="238" width="156" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="1048" y="259" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">eMMC + DICOM</text>
+          <text x="1048" y="276" text-anchor="middle" font-size="8.5" fill="#475569">Local Cine-Loop &amp; PACS</text>
+        `
+      },
+
+      am67a: {
+        headerTitle: 'ACTIVE SCHEMATIC: AM67A — Flagship All-in-One / 3D POCUS',
+        socTitle: '6. TI Sitara™ AM67A (AM67A94)',
+        socPart: 'AM67A94 (w/ GPU) / AM67A74',
+        bridge: {
+          line1: 'PCIe Gen3 1-Lane',
+          line2: 'or Multi-Port CSI-2',
+          sub1: '8 Gbps PCIe / 4x CSI-2',
+          sub2: 'Raw RF + Dual Probe',
+          bw: 'Ultra-High BW',
+          specs: 'PCIe Gen3 1-lane (8 Gbps) or up to 4x MIPI CSI-2 ports for high-channel-count raw IQ/RF or dual-transducer ingest.',
+          role: 'Supports 3D/4D volume sweeps, plane-wave ultrafast imaging, and high-frame-rate elastography.',
+          iface: 'Note: PCIe Gen3, USB 3.1 Gen1, and SGMII share 2 total SERDES lanes on AM67A.',
+          tradeoff: 'Careful SERDES lane allocation required before schematic capture (e.g., Lane 0 PCIe + Lane 1 USB 3.1).'
+        },
+        soc: {
+          specs: 'Quad 1.4 GHz Cortex-A53, 2x C7x + MMA (4 TOPS / 80 GFLOPS, 2.25 MB L2 ECC each), 3x R5F, VPAC3L (600 MP/s) + DMPAC (Optical Flow/Elastography), 3D GPU, 4x CSI-2, PCIe Gen3 / USB 3.1 Gen1 (2 shared SERDES), up to 3 Displays (DSI/OLDI/DPI), 32-bit LPDDR4 4000 MT/s Inline ECC.',
+          role: 'Flagship compute engine running concurrent multi-model Edge AI, DMPAC strain elastography, 3D GPU rendering, and multi-display clinical UI.',
+          iface: 'PCIe Gen3 / CSI-2 ingest; drives native HD touchscreen + external monitor + NVMe/USB 3.1 + Wi-Fi 6.',
+          tradeoff: 'Higher power & 0.65 mm pitch package; best suited for tablet/cart-lite or thermally managed flagship handhelds.'
+        },
+        output: {
+          title: 'Multi-Display, NVMe & USB 3.1',
+          part: 'DSI/OLDI HD UI + NVMe + USB 3.1 + CC3351',
+          specs: 'Integrated high-res MIPI-DSI/OLDI touchscreen + external HDMI/DP monitor + NVMe/eMMC raw RF storage + USB 3.1 + CC3351 Wi-Fi 6.',
+          role: 'Delivers cart-like clinical workflow, 3D/4D visualization, and full hospital PACS/HL7 archiving.',
+          iface: 'Up to 3 independent displays, USB 3.1 Gen1 (5 Gbps), PCIe NVMe.',
+          tradeoff: 'Total system power exceeds 5 W in continuous flagship mode — requires active thermal spreading or tablet chassis.'
+        },
+        socInternalsSVG: `
+          <rect x="645" y="90" width="128" height="52" rx="6" fill="#F0FDFA" stroke="#5EEAD4"/>
+          <text x="709" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">Quad 1.4 GHz A53</text>
+          <text x="709" y="125" text-anchor="middle" font-size="8.5" fill="#115E59">+ 3x R5F · Linux</text>
+
+          <rect x="783" y="90" width="128" height="52" rx="6" fill="#CCFBF1" stroke="#0D9488"/>
+          <text x="847" y="110" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F766E">2x C7x+MMA (4 TOPS)</text>
+          <text x="847" y="125" text-anchor="middle" font-size="8.5" fill="#115E59">80 GFLOPS · 2.25M L2x2</text>
+
+          <rect x="645" y="152" width="128" height="44" rx="6" fill="#F0F9FF" stroke="#7DD3FC"/>
+          <text x="709" y="170" text-anchor="middle" font-size="9" font-weight="700" fill="#0369A1">VPAC3L + DMPAC</text>
+          <text x="709" y="185" text-anchor="middle" font-size="8.5" fill="#475569">600MP/s · Elastography</text>
+
+          <rect x="783" y="152" width="128" height="44" rx="6" fill="#EEF2FF" stroke="#A5B4FC"/>
+          <text x="847" y="170" text-anchor="middle" font-size="9" font-weight="700" fill="#3730A3">3D GPU + H.265</text>
+          <text x="847" y="185" text-anchor="middle" font-size="8.5" fill="#4338CA">3x Displays (DSI/OLDI)</text>
+
+          <rect x="645" y="206" width="266" height="46" rx="6" fill="#F8FAFC" stroke="#94A3B8"/>
+          <text x="778" y="225" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0F172A">32-bit LPDDR4 4000 MT/s Inline ECC</text>
+          <text x="778" y="240" text-anchor="middle" font-size="8.5" fill="#475569">PCIe Gen3 / USB 3.1 (2 SERDES) · 4x CSI-2 · HSM</text>
+
+          <text x="778" y="306" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" fill="#0F766E">18 × 18 mm · 0.65 mm Pitch</text>
+        `,
+        outputSVG: `
+          <rect x="970" y="98" width="156" height="58" rx="8" fill="#EEF2FF" stroke="#A5B4FC"/>
+          <text x="1048" y="118" text-anchor="middle" font-size="10" font-weight="700" fill="#3730A3">HD DSI/OLDI Touch</text>
+          <text x="1048" y="134" text-anchor="middle" font-size="9" fill="#475569">+ External Monitor</text>
+          <text x="1048" y="148" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" fill="#4338CA">3D/4D Qt/Wayland</text>
+
+          <rect x="970" y="168" width="156" height="56" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+          <text x="1048" y="189" text-anchor="middle" font-size="10" font-weight="700" fill="#0F172A">NVMe + USB 3.1</text>
+          <text x="1048" y="206" text-anchor="middle" font-size="9" fill="#475569">Raw RF &amp; DICOM Archive</text>
+
+          <rect x="970" y="236" width="156" height="56" rx="8" fill="#F0FDFA" stroke="#5EEAD4"/>
+          <text x="1048" y="257" text-anchor="middle" font-size="10" font-weight="700" fill="#0F766E">CC3351 Wi-Fi 6 + GbE</text>
+          <text x="1048" y="274" text-anchor="middle" font-size="8.5" fill="#475569">Enterprise PACS / HL7</text>
+        `
+      }
+    };
+
+    // Static blocks inspector info
+    const staticBlocks = {
+      transducer: {
+        title: '1. Ultrasound Transducer Array',
+        part: '64–128 Element PZT / CMUT',
+        specs: '64 to 128 piezo-ceramic (PZT) or capacitive micromachined (CMUT) elements; Linear (vascular/MSK), Convex (abdominal), or Phased (cardiac) geometries operating at 2–15 MHz.',
+        role: 'Converts high-voltage electrical pulses into acoustic waves and converts returning tissue echoes into microvolt-level analog signals.',
+        iface: 'High-voltage coaxial or flex-PCB interconnect directly to TX7332 HV outputs.',
+        tradeoff: 'CMUT arrays enable wide-band single-probe designs, while PZT remains standard for high acoustic sensitivity and lower cost.'
+      },
+      tx7332: {
+        title: '2. HV Transmitter & Active T/R Switch',
+        part: '2x–4x TI TX7332',
+        specs: '32-channel ±100V 3-level pulser per IC, integrated active T/R switch, 200 MHz on-chip TX beamformer, 16.4 mW/ch TX/RX active power.',
+        role: 'Generates precision-delayed high-voltage excitation waveforms and isolates the sensitive AFE5832LP receiver during transmit.',
+        iface: 'SPI control from FPGA/SoC + high-speed sync/trigger clock; HV outputs to transducer, RX outputs to AFE5832LP.',
+        tradeoff: 'Integrating the TX beamformer and T/R switch inside TX7332 drastically reduces PCB area and FPGA pin count in pocket probes.'
+      },
+      afe5832: {
+        title: '3. Ultra-Low-Power Receiver AFE',
+        part: '2x TI AFE5832LP',
+        specs: '32-channel LNA, Digital TGC (0–48 dB), 12-bit 40 MSPS / 10-bit 50 MSPS ADCs, passive CW Doppler mixer, 18.5 mW/ch in low-power mode.',
+        role: 'Amplifies weak returning echoes with depth-dependent gain (TGC) and digitizes all channels simultaneously with minimal noise figure.',
+        iface: '1 Gbps serial LVDS output lanes (16–32 lanes total) feeding the Front-End FPGA.',
+        tradeoff: '18.5 mW/ch low-power mode is critical to staying under the 4–5 W continuous handheld thermal envelope.'
+      },
+      fpga: {
+        title: '4. Low-Power Front-End FPGA',
+        part: 'Lattice / AMD / Microchip Low-Power FPGA',
+        specs: '16–32x 1 Gbps LVDS deserializers, block RAM delay lines, DSP slices for dynamic RX Delay-and-Sum (DAS) beamforming (~0.6–1.0 W).',
+        role: 'Captures raw LVDS streams from AFE5832LP, performs real-time aperture control and RX beamforming, and formats clean I/Q packets for the Sitara™ SoC.',
+        iface: 'LVDS RX from AFE5832LP; SPI/Sync to TX7332; McASP/CSI-2/PCIe TX to Sitara™ SoC.',
+        tradeoff: 'Mandatory bridge because no Sitara™ SoC natively ingests 16–32 lanes of 1 Gbps LVDS. Keep logic lean to protect battery life.'
+      },
+      power: {
+        title: '8. Power Architecture & IEC 60601-1 Thermal Loop',
+        part: 'TI BQ25792 + HV Boost + LDOs + TI PMIC',
+        specs: 'Li-Ion battery + BQ25792 USB-C PD charger/gauge → ±70V to ±100V programmable HV rail (TX7332), ultra-low-noise LDOs (AFE5832LP), TI PMIC (SoC/FPGA), and closed-loop thermal sensors.',
+        role: 'Delivers clean, noise-isolated analog rails while dynamically throttling PRF/frame rate to hold lens/housing surface temperature below 41–43°C.',
+        iface: 'I2C telemetry from BQ25792, PMIC, and TMP117/TMP112 skin-temperature sensors to Sitara™ R5F.',
+        tradeoff: 'Poor analog/digital ground separation causes vertical banding artifacts in B-Mode; thermal duty-cycling is essential for continuous Doppler.'
+      }
+    };
+
+    function selectTier(tier) {
+      currentTier = tier;
+      const data = tierData[tier];
+
+      // Update Tab Active Styles
+      document.querySelectorAll('.tier-tab').forEach(btn => {
+        btn.classList.remove('border-tiRed', 'border-medCyan', 'border-medTeal', 'ring-2', 'ring-red-100', 'ring-sky-100', 'ring-teal-100');
+        btn.classList.add('border-slate-200');
+      });
+      const activeBtn = document.getElementById('tab-' + tier);
+      activeBtn.classList.remove('border-slate-200');
+      if (tier === 'am275') activeBtn.classList.add('border-tiRed', 'ring-2', 'ring-red-100');
+      if (tier === 'am62a') activeBtn.classList.add('border-medCyan', 'ring-2', 'ring-sky-100');
+      if (tier === 'am67a') activeBtn.classList.add('border-medTeal', 'ring-2', 'ring-teal-100');
+
+      // Update Diagram Header & Dynamic SVG Nodes
+      document.getElementById('diagramHeaderTitle').textContent = data.headerTitle;
+      document.getElementById('svg-soc-title').textContent = data.socTitle;
+      document.getElementById('svg-soc-internals').innerHTML = data.socInternalsSVG;
+      document.getElementById('svg-output-content').innerHTML = data.outputSVG;
+
+      document.getElementById('svg-bridge-line1').textContent = data.bridge.line1;
+      document.getElementById('svg-bridge-line2').textContent = data.bridge.line2;
+      document.getElementById('svg-bridge-sub1').textContent = data.bridge.sub1;
+      document.getElementById('svg-bridge-sub2').textContent = data.bridge.sub2;
+      document.getElementById('svg-bridge-bw').textContent = data.bridge.bw;
+
+      // Default inspect the selected Sitara SoC
+      inspectBlock('soc');
+    }
+
+    function inspectBlock(blockId) {
+      currentBlock = blockId;
+      // Highlight selected SVG block
+      document.querySelectorAll('.svg-block').forEach(el => el.classList.remove('selected'));
+      const targetEl = document.getElementById('blk-' + blockId);
+      if (targetEl) targetEl.classList.add('selected');
+
+      const tData = tierData[currentTier];
+      let info;
+      if (blockId === 'soc') {
+        info = { title: tData.socTitle, part: tData.socPart, ...tData.soc };
+      } else if (blockId === 'bridge') {
+        info = { title: '5. FPGA-to-SoC Data Ingest Bridge', part: `${tData.bridge.line1} ${tData.bridge.line2}`, ...tData.bridge };
+      } else if (blockId === 'output') {
+        info = { title: '7. ' + tData.output.title, part: tData.output.part, ...tData.output };
+      } else {
+        info = staticBlocks[blockId];
+      }
+
+      document.getElementById('inspTitle').textContent = info.title;
+      document.getElementById('inspPart').textContent = info.part;
+      document.getElementById('inspSpecs').textContent = info.specs;
+      document.getElementById('inspRole').textContent = info.role;
+      document.getElementById('inspInterface').textContent = info.iface;
+      document.getElementById('inspTradeoff').textContent = info.tradeoff;
+    }
+
+    // System Configurator & Thermal/Power Advisor Logic
+    function updateConfigurator() {
+      const formFactor = document.querySelector('input[name="formFactor"]:checked').value;
+      const doppler = document.getElementById('cfg-doppler').checked;
+      const elastography = document.getElementById('cfg-elastography').checked;
+      const multiai = document.getElementById('cfg-multiai').checked;
+      const h265 = document.getElementById('cfg-h265').checked;
+      const nvme = document.getElementById('cfg-nvme').checked;
+      const ddrless = document.getElementById('cfg-ddrless').checked;
+
+      let rec = 'am275';
+      let badge = 'TIER A · DDR-LESS RTOS';
+      let badgeClass = 'bg-tiRed text-white';
+      let name = 'TI Sitara™ AM275x (AM2754-Q1)';
+      let rationale = '';
+      let link = '';
+      let ui = '';
+
+      // Decision Logic
+      if (formFactor === 'flagship' || elastography || multiai || nvme) {
+        rec = 'am67a';
+        badge = 'TIER C · 4 TOPS FLAGSHIP';
+        badgeClass = 'bg-medTeal text-white';
+        name = 'TI Sitara™ AM67A (AM67A94)';
+        rationale = 'Selected for demanding workloads: ' + [
+          formFactor === 'flagship' ? 'flagship multi-display 3D/4D UI' : null,
+          elastography ? 'DMPAC hardware optical flow for strain elastography' : null,
+          multiai ? '4 TOPS dual C7x+MMA for 2+ concurrent AI models' : null,
+          nvme ? 'PCIe Gen3 / USB 3.1 Gen1 high-speed raw RF capture' : null
+        ].filter(Boolean).join(', ') + '.';
+        link = 'PCIe Gen3 1-lane (8 Gbps) or Multi-Port MIPI CSI-2 (plan 2-lane SERDES allocation carefully).';
+        ui = 'Native HD MIPI-DSI/OLDI touchscreen + external monitor + NVMe DICOM archive + CC3351 Wi-Fi 6.';
+      } else if (formFactor === 'handheld' || h265 || !ddrless) {
+        rec = 'am62a';
+        badge = 'TIER B · 2 TOPS EDGE AI';
+        badgeClass = 'bg-medCyan text-white';
+        name = 'TI Sitara™ AM62A (AM62A7)';
+        rationale = 'Optimal balance for Linux Edge AI POCUS: ' + [
+          formFactor === 'handheld' ? 'native 5" DPI display support' : null,
+          h265 ? 'hardware H.265 encoder for low-latency Wi-Fi 6 streaming' : null,
+          '2 TOPS C7x+MMA TIDL inference + VPAC ISP scan conversion with Inline ECC LPDDR4'
+        ].filter(Boolean).join(', ') + '.';
+        link = '1x 4-Lane MIPI CSI-2 (up to 2.5 Gbps/lane) from low-power Front-End FPGA.';
+        ui = formFactor === 'handheld'
+          ? 'Integrated 5" DPI screen (2048×1080) + CC3351 Wi-Fi 6 H.265 cast & local eMMC DICOM.'
+          : 'Headless probe streaming hardware-encoded H.265 over TI CC3351 Wi-Fi 6 to clinician tablets.';
+      } else {
+        rec = 'am275';
+        badge = 'TIER A · DDR-LESS RTOS';
+        badgeClass = 'bg-tiRed text-white';
+        name = 'TI Sitara™ AM275x (AM2754-Q1)';
+        rationale = 'Best fit for an ultra-compact, DDR-less wireless pocket probe. Eliminates external DRAM supply risk, boots in <1s on FreeRTOS, minimizes EU CRA SBOM overhead, and runs B-Mode + Doppler FFTs on dual 1 GHz C7x DSPs.';
+        link = 'McASP TDM / High-Speed SPI / HyperBus deterministic DMA directly into ~10.75 MB on-chip ECC SRAM.';
+        ui = 'TI CC3351 Wi-Fi 6 + BLE 5.4 or USB 2.0 tether to companion iOS/Android tablet for clinical UI & DICOM.';
+      }
+
+      // Power Budget Calculation (Watts)
+      let pAfe = 1.2 + (doppler ? 0.3 : 0) + (elastography ? 0.2 : 0); // TX7332 + AFE5832LP
+      let pFpga = 0.65 + (rec === 'am67a' ? 0.25 : (rec === 'am62a' ? 0.15 : 0));
+      let pSoc = rec === 'am275' ? 0.95 : (rec === 'am62a' ? 1.55 : 2.65);
+      if (multiai) pSoc += 0.45;
+      if (elastography) pSoc += 0.30;
+      let pIo = 0.55; // CC3351 Wi-Fi 6 baseline
+      if (formFactor === 'handheld') pIo += 0.75; // 5" DPI backlight
+      if (formFactor === 'flagship') pIo += 1.45; // HD screen + NVMe
+      if (nvme && formFactor !== 'flagship') pIo += 0.55;
+
+      const totalW = +(pAfe + pFpga + pSoc + pIo).toFixed(2);
+
+      // Update UI text
+      const badgeEl = document.getElementById('cfg-badge');
+      badgeEl.textContent = badge;
+      badgeEl.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold ' + badgeClass;
+      document.getElementById('cfg-soc-name').textContent = name;
+      document.getElementById('cfg-rationale').textContent = rationale;
+      document.getElementById('cfg-link').textContent = link;
+      document.getElementById('cfg-ui').textContent = ui;
+
+      // Update Power Numbers & Bars (scale 0..8W)
+      document.getElementById('cfg-total-w').textContent = totalW.toFixed(1) + ' W';
+      document.getElementById('val-afe').textContent = pAfe.toFixed(1) + 'W';
+      document.getElementById('val-fpga').textContent = pFpga.toFixed(1) + 'W';
+      document.getElementById('val-soc').textContent = pSoc.toFixed(1) + 'W';
+      document.getElementById('val-io').textContent = pIo.toFixed(1) + 'W';
+
+      const maxScale = 8.0;
+      document.getElementById('bar-afe').style.width = Math.min((pAfe / maxScale) * 100, 100) + '%';
+      document.getElementById('bar-fpga').style.width = Math.min((pFpga / maxScale) * 100, 100) + '%';
+      document.getElementById('bar-soc').style.width = Math.min((pSoc / maxScale) * 100, 100) + '%';
+      document.getElementById('bar-io').style.width = Math.min((pIo / maxScale) * 100, 100) + '%';
+
+      const statusEl = document.getElementById('cfg-thermal-status');
+      const tipEl = document.getElementById('cfg-thermal-tip');
+
+      if (totalW <= 4.3) {
+        statusEl.textContent = 'OPTIMAL CONTINUOUS HANDHELD';
+        statusEl.className = 'block text-[11px] font-mono font-semibold text-emerald-400';
+        tipEl.innerHTML = '<strong class="text-emerald-400">Thermal Guidance:</strong> Comfortably inside the 4–5 W continuous handheld envelope. Standard aluminum internal heat-spreader + auto-freeze idle timeout easily maintains IEC 60601-1 (&lt;41°C lens/skin contact).';
+      } else if (totalW <= 5.2) {
+        statusEl.textContent = 'BORDERLINE — DUTY-CYCLE REQUIRED';
+        statusEl.className = 'block text-[11px] font-mono font-semibold text-amber-400';
+        tipEl.innerHTML = '<strong class="text-amber-400">Thermal Guidance:</strong> Approaching the 5.0 W handheld limit. Implement closed-loop PRF/frame-rate throttling (e.g., drop B-Mode from 30 fps to 18 fps after 8 min of Color Doppler) and use AFE5832LP low-power mode (18.5 mW/ch).';
+      } else {
+        statusEl.textContent = 'EXCEEDS POCKET ENVELOPE — TABLET/ACTIVE COOLING';
+        statusEl.className = 'block text-[11px] font-mono font-semibold text-red-400';
+        tipEl.innerHTML = '<strong class="text-red-400">Thermal Guidance:</strong> Exceeds passive pocket-probe dissipation (&gt;5.2 W). Recommended for a split-chassis tablet/cart-lite enclosure with larger thermal mass or quiet micro-blower, keeping only TX7332/AFE5832LP in the handpiece.';
+      }
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      selectTier('am275');
+      updateConfigurator();
+    });
+  </script>
+</body>
+</html>

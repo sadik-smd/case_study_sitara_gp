@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TI Sitara Handheld Medical HMI — System Block Diagrams</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Smooth ECG / PPG waveform trace animation */
+    @keyframes ecgSweep {
+      0% { stroke-dashoffset: 600; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .animate-trace {
+      stroke-dasharray: 600;
+      animation: ecgSweep 3.2s linear infinite;
+    }
+    .animate-trace-slow {
+      stroke-dasharray: 600;
+      animation: ecgSweep 4.2s linear infinite;
+    }
+    @keyframes alarmPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 18px rgba(239, 68, 68, 0.9); }
+      50% { opacity: 0.45; box-shadow: 0 0 6px rgba(239, 68, 68, 0.4); }
+    }
+    .alarm-active-bar {
+      background: linear-gradient(90deg, #dc2626, #ef4444, #dc2626) !important;
+      animation: alarmPulse 0.9s ease-in-out infinite;
+    }
+    /* Custom subtle scrollbar for wide diagrams on small screens */
+    .diagram-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .diagram-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .diagram-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .diagram-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Engineering Header -->
+  <header class="bg-slate-900 text-white border-b-4 border-teal-500 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5 mb-1">
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-600 text-white tracking-wide uppercase">
+              TI Sitara™ Medical Reference
+            </span>
+            <span class="text-xs text-slate-400 font-mono-tech">TIDA-010288 • AM62L • AM625SIP</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-white">
+            TI Sitara Handheld Medical HMI — System Block Diagrams
+          </h1>
+          <p class="text-sm text-slate-300 mt-1">
+            Hardware partitioning, DDR-less / SiP memory strategies, and clinical end-equipment architecture for wireless ECG &amp; multi-parameter monitors.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-mono-tech text-slate-300 bg-slate-800/80 px-3.5 py-2.5 rounded-xl border border-slate-700 self-start md:self-center">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>IEC 60601-1 Isolated via BLE Patch</span>
+        </div>
+      </div>
+
+      <!-- Interactive Navigation Tabs -->
+      <nav class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Architecture Views">
+        <button id="tab-btn-am62l" onclick="switchTab('am62l')" role="tab" aria-selected="true"
+          class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 bg-teal-500 text-slate-950 shadow-sm">
+          1. AM62L — Compact HMI
+        </button>
+        <button id="tab-btn-am625sip" onclick="switchTab('am625sip')" role="tab" aria-selected="false"
+          class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 bg-slate-800 text-slate-200 hover:bg-slate-700">
+          2. AM625SIP — Clinical Triage Hub
+        </button>
+        <button id="tab-btn-compare" onclick="switchTab('compare')" role="tab" aria-selected="false"
+          class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 bg-slate-800 text-slate-200 hover:bg-slate-700">
+          3. Side-by-Side Comparison
+        </button>
+        <button id="tab-btn-device" onclick="switchTab('device')" role="tab" aria-selected="false"
+          class="tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition-all duration-150 bg-slate-800 text-slate-200 hover:bg-slate-700">
+          4. End Equipment Preview &amp; Guide
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: AM62L — COMPACT COST-OPTIMIZED MEDICAL HMI                     -->
+    <!-- ===================================================================== -->
+    <section id="panel-am62l" class="tab-panel space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">AM62L — Compact Cost-Optimized Medical HMI</h2>
+            <p class="text-sm text-slate-600 mt-0.5">
+              Ultra-low-power (&lt;1W active) Dual Cortex-A53 handheld viewer pairing <span class="font-mono-tech text-slate-800 font-medium">TIDA-010288</span> over BLE 5.3 with a 1080p60 MIPI DSI/RGB touchscreen.
+            </p>
+          </div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 self-start">
+            Requires External 16-bit LPDDR4/DDR4
+          </span>
+        </div>
+
+        <!-- AM62L SVG Container -->
+        <div class="diagram-scroll overflow-x-auto rounded-xl bg-slate-50 border border-slate-200 p-3">
+          <div id="svg-host-am62l" class="min-w-[920px]"></div>
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-600"></span> Medical Sensors</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-800"></span> AM62L Sitara SoC</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500"></span> External Discrete RAM</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-600"></span> Wireless / HMI Output</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600"></span> Power Tree</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: AM625SIP — MULTI-PARAMETER CLINICAL HANDHELD & TRIAGE HUB      -->
+    <!-- ===================================================================== -->
+    <section id="panel-am625sip" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">AM625SIP — Multi-Parameter Clinical Handheld &amp; Triage Hub</h2>
+            <p class="text-sm text-slate-600 mt-0.5">
+              Zero external DDR routing/sourcing via in-package 512MB LPDDR4, plus isolated Cortex-M4F safety alarms, MIPI CSI-2 QR scanning, and dual-display bedside mirroring.
+            </p>
+          </div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 self-start">
+            512MB LPDDR4 Integrated In-Package
+          </span>
+        </div>
+
+        <!-- AM625SIP SVG Container -->
+        <div class="diagram-scroll overflow-x-auto rounded-xl bg-slate-50 border border-slate-200 p-3">
+          <div id="svg-host-am625sip" class="min-w-[920px]"></div>
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-4 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-600"></span> Multi-Parameter Sensors</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-800"></span> AM625SIP System-in-Package</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-600"></span> Integrated 512MB LPDDR4</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-600"></span> M4F Isolated Safety Alarm Path</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-600"></span> Connectivity &amp; Dual Display</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: SIDE-BY-SIDE COMPARISON                                        -->
+    <!-- ===================================================================== -->
+    <section id="panel-compare" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- Left Card: AM62L -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-900">AM62L — Compact HMI</h3>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">External LPDDR4</span>
+          </div>
+          <div class="diagram-scroll overflow-x-auto rounded-xl bg-slate-50 border border-slate-200 p-2">
+            <div id="svg-compare-am62l" class="min-w-[540px]"></div>
+          </div>
+        </div>
+
+        <!-- Right Card: AM625SIP -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-900">AM625SIP — Clinical Triage Hub</h3>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">In-Package 512MB LPDDR4</span>
+          </div>
+          <div class="diagram-scroll overflow-x-auto rounded-xl bg-slate-50 border border-slate-200 p-2">
+            <div id="svg-compare-am625sip" class="min-w-[540px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Architectural Trade-Off Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+          <h3 class="font-bold text-slate-900">Architectural Comparison Matrix</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600 uppercase text-xs font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-6 py-3">Feature / Subsystem</th>
+                <th class="px-6 py-3">AM62L (Compact HMI)</th>
+                <th class="px-6 py-3">AM625SIP (Clinical Triage Hub)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-slate-700">
+              <tr>
+                <td class="px-6 py-3.5 font-semibold text-slate-900">DRAM / Supply Chain</td>
+                <td class="px-6 py-3.5"><span class="text-amber-700 font-medium">Discrete 16-bit LPDDR4/DDR4 required</span> (160KB OCSRAM only)</td>
+                <td class="px-6 py-3.5"><span class="text-emerald-700 font-semibold">512MB LPDDR4 integrated in-package</span> (Inline ECC, zero DDR routing)</td>
+              </tr>
+              <tr>
+                <td class="px-6 py-3.5 font-semibold text-slate-900">Compute &amp; Graphics</td>
+                <td class="px-6 py-3.5">Dual Cortex-A53 @ 1.25GHz, 2D UI (LVGL / Qt Widgets)</td>
+                <td class="px-6 py-3.5">Quad Cortex-A53 @ 1.4GHz + 3D GPU (60fps Multi-Lead Qt/LVGL)</td>
+              </tr>
+              <tr>
+                <td class="px-6 py-3.5 font-semibold text-slate-900">Safety Partitioning</td>
+                <td class="px-6 py-3.5">Software alarms on A53 (Linux / FreeRTOS)</td>
+                <td class="px-6 py-3.5"><span class="text-red-700 font-medium">Isolated Cortex-M4F @ 400MHz</span> drives hardware buzzer &amp; LED bar</td>
+              </tr>
+              <tr>
+                <td class="px-6 py-3.5 font-semibold text-slate-900">Display Output</td>
+                <td class="px-6 py-3.5">Single 1080p60 (4-lane MIPI DSI or 24-bit RGB DPI)</td>
+                <td class="px-6 py-3.5">Dual Display: Primary OLDI/LVDS + Secondary RGB-to-HDMI dock</td>
+              </tr>
+              <tr>
+                <td class="px-6 py-3.5 font-semibold text-slate-900">Clinical Peripherals</td>
+                <td class="px-6 py-3.5">1x TIDA-010288 BLE + Optional Wired SpO2</td>
+                <td class="px-6 py-3.5">4–6x BLE Patches + CGM + SpO2 + MIPI CSI-2 QR Scanner + NFC</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: END EQUIPMENT PREVIEW & ARCHITECTURE GUIDE                     -->
+    <!-- ===================================================================== -->
+    <section id="panel-device" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Left Column: Interactive Physical Handheld Mockup -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div class="w-full max-w-[360px]">
+            <!-- Demo Controls above device -->
+            <div class="flex items-center justify-between gap-2 mb-3 bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+              <span class="text-xs font-semibold text-slate-600 pl-1">Interactive Demo:</span>
+              <div class="flex gap-2">
+                <button onclick="toggleArrhythmiaDemo(true)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 transition">
+                  Trigger AFib Alert
+                </button>
+                <button onclick="toggleArrhythmiaDemo(false)" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+                  Normal Sinus
+                </button>
+              </div>
+            </div>
+
+            <!-- Physical Handheld Enclosure -->
+            <div class="relative mx-auto">
+              <!-- Tactile Side Buttons (Right Edge) -->
+              <button onclick="toggleArrhythmiaDemo(false)" title="Silence Alarm"
+                class="absolute -right-2.5 top-28 w-2.5 h-12 bg-amber-400 hover:bg-amber-300 rounded-r-md border border-l-0 border-amber-600 shadow-sm transition cursor-pointer"
+                aria-label="Silence Alarm Button"></button>
+              <button onclick="markClinicalEvent()" title="Mark Event"
+                class="absolute -right-2.5 top-44 w-2.5 h-11 bg-teal-500 hover:bg-teal-400 rounded-r-md border border-l-0 border-teal-700 shadow-sm transition cursor-pointer"
+                aria-label="Mark Event Button"></button>
+              <div title="Power Button"
+                class="absolute -left-2.5 top-28 w-2.5 h-10 bg-slate-400 rounded-l-md border border-r-0 border-slate-500 shadow-sm"></div>
+
+              <!-- Outer Ruggedized IP54 Medical-Grade Shell -->
+              <div class="rounded-[2.4rem] bg-gradient-to-b from-slate-100 via-white to-slate-200 p-3.5 shadow-2xl border-4 border-teal-700/90 relative">
+
+                <!-- Top Edge: Barcode/QR Scanner Window & Alarm Light Bar -->
+                <div class="flex flex-col items-center mb-3">
+                  <!-- Barcode Scanner Window -->
+                  <div class="w-20 h-2.5 bg-slate-900 rounded-full mb-2 flex items-center justify-center border border-slate-600">
+                    <div class="w-8 h-1 bg-red-500/70 rounded-full"></div>
+                  </div>
+                  <!-- 360° Visual Clinical Alarm Light Bar -->
+                  <div id="device-alarm-bar" class="w-44 h-2.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.7)] transition-all duration-300"></div>
+                  <div class="flex justify-between w-full px-3 mt-1.5 text-[10px] font-semibold tracking-wider text-slate-500 uppercase">
+                    <span>Sitara™ MedHMI</span>
+                    <span>IP54 • Antimicrobial</span>
+                  </div>
+                </div>
+
+                <!-- 5.5" Dark-Mode Clinical Capacitive Touchscreen -->
+                <div class="bg-slate-950 rounded-2xl border-2 border-slate-800 overflow-hidden shadow-inner text-white">
+
+                  <!-- Screen Status Bar -->
+                  <div class="bg-slate-900 px-3 py-2 flex items-center justify-between border-b border-slate-800 text-[10px] font-mono-tech">
+                    <div class="flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+                      <span class="font-bold text-slate-100">PT-48291</span>
+                      <span class="text-slate-400">• J. DOE</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-slate-300">
+                      <span class="text-sky-400">WiFi6</span>
+                      <span class="text-teal-400">BLE5.3</span>
+                      <span class="text-emerald-400 font-bold">88%</span>
+                    </div>
+                  </div>
+
+                  <!-- AI Classification Banner -->
+                  <div id="device-ai-banner" class="px-3 py-1.5 bg-emerald-950/80 border-b border-emerald-800/60 flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-emerald-300 flex items-center gap-1.5">
+                      <span id="ai-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                      <span id="ai-text">MSPM0 Edge-AI: Normal Sinus Rhythm</span>
+                    </span>
+                    <span class="font-mono-tech text-[10px] text-emerald-400/80">99.2%</span>
+                  </div>
+
+                  <!-- Lead-II ECG Waveform Panel -->
+                  <div class="p-3 border-b border-slate-800/90 relative">
+                    <div class="flex items-start justify-between mb-1">
+                      <div>
+                        <span class="text-[10px] font-mono-tech uppercase text-emerald-400 font-semibold">ECG • LEAD II (25mm/s)</span>
+                        <div class="text-[9px] text-slate-400">TIDA-010288 Patch #1</div>
+                      </div>
+                      <div class="text-right">
+                        <span id="hr-value" class="text-3xl font-bold font-mono-tech text-emerald-400 leading-none">72</span>
+                        <span class="block text-[9px] text-emerald-500 font-mono-tech">BPM</span>
+                      </div>
+                    </div>
+                    <!-- Crisp SVG ECG Trace -->
+                    <svg viewBox="0 0 280 56" class="w-full h-14 overflow-visible">
+                      <!-- Subtle medical grid -->
+                      <g stroke="#1e293b" stroke-width="0.6">
+                        <line x1="0" y1="14" x2="280" y2="14" />
+                        <line x1="0" y1="28" x2="280" y2="28" />
+                        <line x1="0" y1="42" x2="280" y2="42" />
+                      </g>
+                      <path id="ecg-path" class="animate-trace" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        d="M0,34 L22,34 L27,29 L32,34 L38,34 L41,38 L45,8 L49,46 L53,34 L62,34 L68,26 L75,34 L105,34 L110,29 L115,34 L121,34 L124,38 L128,8 L132,46 L136,34 L145,34 L151,26 L158,34 L188,34 L193,29 L198,34 L204,34 L207,38 L211,8 L215,46 L219,34 L228,34 L234,26 L241,34 L280,34" />
+                    </svg>
+                  </div>
+
+                  <!-- SpO2 PPG Waveform Panel -->
+                  <div class="p-3 border-b border-slate-800/90">
+                    <div class="flex items-start justify-between mb-1">
+                      <div>
+                        <span class="text-[10px] font-mono-tech uppercase text-cyan-400 font-semibold">PLETH • SpO2</span>
+                        <div class="text-[9px] text-slate-400">TIDA-010267 MSPM0</div>
+                      </div>
+                      <div class="text-right">
+                        <span class="text-2xl font-bold font-mono-tech text-cyan-400 leading-none">98</span>
+                        <span class="text-xs font-mono-tech text-cyan-500">%</span>
+                      </div>
+                    </div>
+                    <svg viewBox="0 0 280 40" class="w-full h-10">
+                      <path class="animate-trace-slow" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"
+                        d="M0,30 C12,30 18,8 26,8 C34,8 36,22 44,20 C52,18 58,30 70,30 C82,30 88,8 96,8 C104,8 106,22 114,20 C122,18 128,30 140,30 C152,30 158,8 166,8 C174,8 176,22 184,20 C192,18 198,30 210,30 C222,30 228,8 236,8 C244,8 246,22 254,20 C262,18 268,30 280,30" />
+                    </svg>
+                  </div>
+
+                  <!-- Bottom Multi-Parameter Numeric Tiles -->
+                  <div class="grid grid-cols-3 divide-x divide-slate-800 bg-slate-900/70">
+                    <div class="p-2.5 text-center">
+                      <div class="text-[9px] font-mono-tech text-amber-400 uppercase">RESP</div>
+                      <div class="text-lg font-bold font-mono-tech text-amber-300 mt-0.5">16</div>
+                      <div class="text-[9px] text-slate-400">rpm</div>
+                    </div>
+                    <div class="p-2.5 text-center">
+                      <div class="text-[9px] font-mono-tech text-orange-300 uppercase">TEMP</div>
+                      <div class="text-lg font-bold font-mono-tech text-white mt-0.5">36.8</div>
+                      <div class="text-[9px] text-slate-400">°C (TMP119)</div>
+                    </div>
+                    <div class="p-2.5 text-center">
+                      <div class="text-[9px] font-mono-tech text-indigo-300 uppercase">CGM</div>
+                      <div class="text-lg font-bold font-mono-tech text-indigo-300 mt-0.5">104</div>
+                      <div class="text-[9px] text-slate-400">mg/dL</div>
+                    </div>
+                  </div>
+
+                  <!-- Event Toast inside screen -->
+                  <div id="event-toast" class="hidden bg-teal-900/90 text-teal-100 text-[10px] font-mono-tech text-center py-1 border-t border-teal-700">
+                    ★ Clinical Event Marked &amp; Synced to EHR
+                  </div>
+                </div>
+
+                <!-- Bottom Chin: Tactile Legend & Speaker Grille -->
+                <div class="mt-3 flex items-center justify-between px-3">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    <span class="text-[9px] text-slate-500 ml-1 font-medium">M4F Piezo Buzzer</span>
+                  </div>
+                  <div class="text-[9px] font-mono-tech text-slate-500">
+                    Side Keys: <span class="text-amber-600 font-semibold">Silence</span> • <span class="text-teal-700 font-semibold">Mark</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Clear Architecture & End-Equipment Guidelines -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h2 class="text-xl font-bold text-slate-900 mb-1">System Architecture &amp; End-Equipment Guide</h2>
+            <p class="text-sm text-slate-600 mb-5">
+              How the handheld medical HMI is partitioned across hardware, software, and industrial design to accelerate clinical prototyping.
+            </p>
+
+            <div class="space-y-4">
+              <!-- Step 1 -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-teal-600 text-white text-xs flex items-center justify-center font-mono-tech">01</span>
+                  Wireless Patient Isolation &amp; Edge-AI Offload
+                </h3>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  The <span class="font-mono-tech font-medium text-slate-800">TIDA-010288</span> patch runs battery-powered on the patient, handling 6-lead ECG acquisition (<span class="font-mono-tech">AFE159RP4</span>), clinical body temperature (<span class="font-mono-tech">TMP119</span>), and on-patch CNN arrhythmia classification (<span class="font-mono-tech">MSPM0</span>). Because data crosses an air gap over <strong>BLE 5.3</strong>, the handheld HMI avoids high-voltage IEC 60601-1 patient isolation and defibrillation protection circuitry.
+                </p>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-slate-800 text-white text-xs flex items-center justify-center font-mono-tech">02</span>
+                  Memory Strategy (Solving the LPDDR Supply Crunch)
+                </h3>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  <strong>AM62L</strong> has only 160KB on-chip SRAM and requires a discrete 16-bit LPDDR4/DDR4 chip. For low-to-medium medical volumes where DRAM sourcing is a bottleneck, <strong>AM625SIP</strong> integrates <strong>512MB LPDDR4 with Inline ECC</strong> directly inside the package—eliminating discrete DRAM procurement and high-speed PCB length-matching.
+                </p>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-red-600 text-white text-xs flex items-center justify-center font-mono-tech">03</span>
+                  Mixed-Criticality Safety &amp; Software Stack
+                </h3>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  Run <strong>Linux + LVGL or Qt</strong> on the Cortex-A53 cores to render 60fps waveforms, manage the <span class="font-mono-tech">CC3351</span> BLE GATT client + Wi-Fi 6 HL7/FHIR sync, and decode patient wristband QR codes via MIPI CSI-2. On AM625SIP, isolate the <strong>Cortex-M4F</strong> to supervise critical arrhythmia/lead-off alarms and drive the physical buzzer &amp; top LED bar independently of Linux.
+                </p>
+              </div>
+
+              <!-- Step 4 -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-sky-600 text-white text-xs flex items-center justify-center font-mono-tech">04</span>
+                  Physical End-Equipment Ergonomics
+                </h3>
+                <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+                  Design as a <strong>5"–5.5" IP54 wipeable medical enclosure</strong> with a 360° top visual alarm bar, glove-friendly capacitive touch + physical side keys (<em>Silence Alarm</em>, <em>Mark Event</em>), a top-edge barcode scanner window for instant patient-to-patch binding, and bottom pogo-pins for USB-C PD charging + RGB-to-HDMI bedside monitor mirroring.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>TI Sitara Handheld Medical HMI — Engineering Reference Architecture</span>
+      <span class="font-mono-tech">AM62L • AM625SIP • TIDA-010288 • TIDA-010267 • TIDA-010300 • CC3351</span>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- SVG TEMPLATES & INTERACTIVE SCRIPT                                      -->
+  <!-- ======================================================================= -->
+  <script>
+    /**
+     * Generates the AM62L Compact Cost-Optimized Medical HMI SVG Block Diagram.
+     * Unique prefix prevents marker ID collisions when rendered in Side-by-Side view.
+     */
+    function buildAM62LSvg(prefix) {
+      return `
+      <svg viewBox="0 0 1120 680" class="w-full h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="${prefix}-arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+          <marker id="${prefix}-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+          </marker>
+          <marker id="${prefix}-arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+          </marker>
+          <marker id="${prefix}-arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+          </marker>
+          <marker id="${prefix}-arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+          </marker>
+        </defs>
+
+        <!-- Background Grid Frame -->
+        <rect x="0" y="0" width="1120" height="680" rx="14" fill="#f8fafc"/>
+
+        <!-- Column Headers -->
+        <text x="145" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e" letter-spacing="0.8">WIRELESS &amp; WIRED MEDICAL SENSORS</text>
+        <text x="560" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" letter-spacing="0.8">AM62L COMPACT HMI CORE</text>
+        <text x="965" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1" letter-spacing="0.8">CONNECTIVITY &amp; HMI OUTPUT</text>
+
+        <!-- ==================== TOP BLE 5.3 WIRELESS LINK ==================== -->
+        <path d="M 145 110 L 145 58 L 965 58 L 965 92" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#${prefix}-arr-teal)" marker-start="url(#${prefix}-arr-teal)"/>
+        <rect x="465" y="45" width="190" height="24" rx="12" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.2"/>
+        <text x="560" y="61" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">BLE 5.3 (IEC 60601-1 Isolated)</text>
+
+        <!-- ==================== LEFT COLUMN: SENSORS ==================== -->
+        <!-- TIDA-010288 ECG Patch -->
+        <rect x="24" y="110" width="242" height="156" rx="12" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+        <rect x="24" y="110" width="242" height="32" rx="10" fill="#0d9488"/>
+        <text x="145" y="131" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">TIDA-010288 Wireless ECG Patch</text>
+        <text x="38" y="162" font-size="11" font-weight="600" fill="#0f172a">• AFE159RP4 (4-Ch / 6-Lead ECG)</text>
+        <text x="38" y="182" font-size="11" font-weight="600" fill="#0f172a">• MSPM0 Edge-AI (Arrhythmia CNN)</text>
+        <text x="38" y="202" font-size="11" fill="#334155">• TMP119 Clinical Body Temp</text>
+        <text x="38" y="222" font-size="11" fill="#334155">• CC2340R5 (BLE 5.3 Radio)</text>
+        <rect x="38" y="234" width="214" height="20" rx="6" fill="#f0fdfa" stroke="#99f6e4"/>
+        <text x="145" y="248" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">Battery-Powered • On-Patient Patch</text>
+
+        <!-- Optional TIDA-010267 SpO2 -->
+        <rect x="24" y="305" width="242" height="118" rx="12" fill="#ffffff" stroke="#14b8a6" stroke-width="1.8" stroke-dasharray="5,3"/>
+        <rect x="24" y="305" width="242" height="30" rx="10" fill="#e6fffa" stroke="#14b8a6" stroke-width="1"/>
+        <text x="145" y="324" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">Optional: TIDA-010267 SpO2</text>
+        <text x="38" y="355" font-size="11" font-weight="600" fill="#0f172a">• MSPM0L1306 Single-Chip Oximeter</text>
+        <text x="38" y="375" font-size="11" fill="#334155">• Live PPG Waveform + %SpO2 + HR</text>
+        <text x="38" y="395" font-size="11" fill="#334155">• Integrated Zero-Drift Op-Amps</text>
+
+        <!-- Arrow: SpO2 -> AM62L Connectivity -->
+        <line x1="266" y1="364" x2="342" y2="364" stroke="#475569" stroke-width="2" marker-end="url(#${prefix}-arr-slate)"/>
+        <rect x="274" y="341" width="60" height="18" rx="4" fill="#f1f5f9" stroke="#cbd5e1"/>
+        <text x="304" y="353" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">UART/USB</text>
+
+        <!-- ==================== CENTER: AM62L SOC ==================== -->
+        <rect x="346" y="96" width="428" height="354" rx="14" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+        <!-- SoC Header -->
+        <rect x="346" y="96" width="428" height="44" rx="12" fill="#1e293b"/>
+        <text x="560" y="116" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">TI Sitara™ AM62L SoC</text>
+        <text x="560" y="132" text-anchor="middle" font-size="10.5" fill="#cbd5e1">Dual Cortex-A53 @ 1.25GHz • &lt;1W Active • 11.9 × 11.9 mm</text>
+
+        <!-- Internal Block: Dual Cortex-A53 -->
+        <rect x="364" y="154" width="190" height="74" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="459" y="175" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Dual-Core Cortex-A53</text>
+        <text x="459" y="193" text-anchor="middle" font-size="10.5" fill="#334155">Linux / FreeRTOS + LVGL</text>
+        <text x="459" y="210" text-anchor="middle" font-size="10" fill="#475569">2D Waveform UI &amp; GATT Client</text>
+
+        <!-- Internal Block: Display Subsystem -->
+        <rect x="566" y="154" width="190" height="74" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+        <text x="661" y="175" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">Display Subsystem (DSS)</text>
+        <text x="661" y="193" text-anchor="middle" font-size="10.5" fill="#0c4a6e">Single Display up to 1080p60</text>
+        <text x="661" y="210" text-anchor="middle" font-size="10" fill="#0369a1">4-Lane MIPI DSI or 24-bit RGB</text>
+
+        <!-- Internal Block: Security Subsystem -->
+        <rect x="364" y="242" width="190" height="66" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+        <text x="459" y="262" text-anchor="middle" font-size="11.5" font-weight="700" fill="#991b1b">Security Subsystem</text>
+        <text x="459" y="280" text-anchor="middle" font-size="10" fill="#7f1d1d">Secure Boot • TrustZone TEE</text>
+        <text x="459" y="295" text-anchor="middle" font-size="10" fill="#7f1d1d">AES / SHA / TRNG Crypto</text>
+
+        <!-- Internal Block: Connectivity -->
+        <rect x="566" y="242" width="190" height="66" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="661" y="262" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Connectivity &amp; Audio</text>
+        <text x="661" y="280" text-anchor="middle" font-size="10" fill="#334155">SDIO • UART • USB 2.0 • I2C</text>
+        <text x="661" y="295" text-anchor="middle" font-size="10" fill="#334155">McASP / PWM (Clinical Alerts)</text>
+
+        <!-- Internal Block: Memory Controllers -->
+        <rect x="364" y="322" width="392" height="58" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+        <text x="560" y="343" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Memory Controllers (16-bit DDRSS + eMMC / OSPI)</text>
+        <text x="560" y="362" text-anchor="middle" font-size="10.5" fill="#b45309">On-Chip SRAM: 160 KB OCSRAM only (Boot/Loaders)</text>
+
+        <!-- External Memory Callout inside/bottom of SoC -->
+        <rect x="364" y="392" width="392" height="44" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="560" y="411" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">⚠ External LPDDR4 Required (160KB OCSRAM only)</text>
+        <text x="560" y="427" text-anchor="middle" font-size="10" fill="#78350f">Must source &amp; route discrete 16-bit LPDDR4/DDR4 on PCB</text>
+
+        <!-- ==================== EXTERNAL MEMORY & STORAGE (BELOW SOC) ==================== -->
+        <!-- External LPDDR4 -->
+        <rect x="346" y="484" width="204" height="62" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+        <text x="448" y="508" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">External 16-bit LPDDR4</text>
+        <text x="448" y="527" text-anchor="middle" font-size="10" fill="#b45309">Discrete RAM (256MB–1GB)</text>
+        <line x1="448" y1="450" x2="448" y2="480" stroke="#d97706" stroke-width="2" marker-end="url(#${prefix}-arr-amber)" marker-start="url(#${prefix}-arr-amber)"/>
+
+        <!-- External eMMC / QSPI -->
+        <rect x="570" y="484" width="204" height="62" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+        <text x="672" y="508" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">eMMC / QSPI Flash</text>
+        <text x="672" y="527" text-anchor="middle" font-size="10" fill="#475569">OS Image, Logs &amp; Assets</text>
+        <line x1="672" y1="450" x2="672" y2="480" stroke="#475569" stroke-width="2" marker-end="url(#${prefix}-arr-slate)" marker-start="url(#${prefix}-arr-slate)"/>
+
+        <!-- ==================== POWER TREE (BOTTOM) ==================== -->
+        <rect x="24" y="576" width="1072" height="78" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+        <text x="46" y="601" font-size="12" font-weight="800" fill="#065f46">POWER ARCHITECTURE (&lt;1W Active)</text>
+        <rect x="46" y="612" width="290" height="30" rx="6" fill="#ffffff" stroke="#10b981"/>
+        <text x="191" y="631" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">TPS65214 PMIC (SoC Rails &amp; Sequencing)</text>
+        <rect x="366" y="612" width="320" height="30" rx="6" fill="#ffffff" stroke="#10b981"/>
+        <text x="526" y="631" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">BQ2562x Li-Ion Charger + Fuel Gauge</text>
+        <rect x="716" y="612" width="356" height="30" rx="6" fill="#ffffff" stroke="#10b981"/>
+        <text x="894" y="631" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">Single-Cell Li-Ion Battery + Deep Sleep / RTC+DDR</text>
+
+        <!-- ==================== RIGHT COLUMN: CONNECTIVITY & HMI OUTPUT ==================== -->
+        <!-- CC3351 Wi-Fi 6 + BLE 5.4 -->
+        <rect x="850" y="96" width="246" height="124" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+        <rect x="850" y="96" width="246" height="30" rx="10" fill="#0284c7"/>
+        <text x="973" y="115" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">CC3351 (Wi-Fi 6 + BLE 5.4)</text>
+        <text x="864" y="146" font-size="11" font-weight="600" fill="#0f172a">• BLE Central: TIDA-010288 Stream</text>
+        <text x="864" y="166" font-size="11" fill="#334155">• Wi-Fi 6: Push Arrhythmia Alerts</text>
+        <text x="864" y="186" font-size="11" fill="#334155">• MQTT / TLS to Nurse Station</text>
+        <text x="864" y="206" font-size="10" font-weight="600" fill="#0369a1">Native Linux SDK Driver Support</text>
+
+        <!-- Arrow: AM62L <-> CC3351 -->
+        <line x1="774" y1="158" x2="846" y2="158" stroke="#0284c7" stroke-width="2" marker-end="url(#${prefix}-arr-sky)" marker-start="url(#${prefix}-arr-sky)"/>
+        <text x="810" y="149" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">SDIO/UART</text>
+
+        <!-- 4.3"-5" Capacitive Touchscreen -->
+        <rect x="850" y="252" width="246" height="114" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+        <rect x="850" y="252" width="246" height="30" rx="10" fill="#0369a1"/>
+        <text x="973" y="271" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">4.3"–5" Capacitive Touchscreen</text>
+        <text x="864" y="302" font-size="11" font-weight="600" fill="#0f172a">• 4-Lane MIPI DSI (or 24-bit RGB)</text>
+        <text x="864" y="322" font-size="11" fill="#334155">• I2C Capacitive Touch Controller</text>
+        <text x="864" y="342" font-size="11" fill="#334155">• 60fps 2D ECG + HR/Temp UI</text>
+
+        <!-- Arrow: AM62L -> Display -->
+        <line x1="774" y1="308" x2="846" y2="308" stroke="#0284c7" stroke-width="2" marker-end="url(#${prefix}-arr-sky)"/>
+        <text x="810" y="299" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">MIPI DSI</text>
+        <text x="810" y="322" text-anchor="middle" font-size="9" fill="#475569">+ I2C Touch</text>
+
+        <!-- Audio Buzzer / Speaker -->
+        <rect x="850" y="396" width="246" height="86" rx="12" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+        <text x="973" y="422" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Audio Buzzer / Speaker</text>
+        <text x="973" y="443" text-anchor="middle" font-size="10.5" fill="#334155">Clinical Audible Alerts &amp; Beeps</text>
+        <text x="973" y="462" text-anchor="middle" font-size="10" fill="#64748b">Driven via McASP / PWM</text>
+
+        <!-- Arrow: AM62L -> Audio -->
+        <line x1="774" y1="436" x2="846" y2="436" stroke="#475569" stroke-width="2" marker-end="url(#${prefix}-arr-slate)"/>
+        <text x="810" y="427" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">McASP/PWM</text>
+      </svg>`;
+    }
+
+    /**
+     * Generates the AM625SIP Multi-Parameter Clinical Handheld & Triage Hub SVG Block Diagram.
+     */
+    function buildAM625SIPSvg(prefix) {
+      return `
+      <svg viewBox="0 0 1120 740" class="w-full h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="${prefix}-arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+          </marker>
+          <marker id="${prefix}-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+          </marker>
+          <marker id="${prefix}-arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+          </marker>
+          <marker id="${prefix}-arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+          </marker>
+        </defs>
+
+        <!-- Background Frame -->
+        <rect x="0" y="0" width="1120" height="740" rx="14" fill="#f8fafc"/>
+
+        <!-- Column Headers -->
+        <text x="145" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e" letter-spacing="0.8">MULTI-PARAMETER &amp; CLINICAL SENSORS</text>
+        <text x="560" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b" letter-spacing="0.8">AM625SIP — INTEGRATED 512MB LPDDR4 SiP</text>
+        <text x="968" y="28" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1" letter-spacing="0.8">CONNECTIVITY, SAFETY &amp; DUAL DISPLAY</text>
+
+        <!-- ==================== TOP BLE 5.3 MULTI-PATCH LINK ==================== -->
+        <path d="M 145 96 L 145 54 L 968 54 L 968 88" fill="none" stroke="#0d9488" stroke-width="2.5" stroke-dasharray="7,5" marker-end="url(#${prefix}-arr-teal)" marker-start="url(#${prefix}-arr-teal)"/>
+        <rect x="425" y="42" width="270" height="24" rx="12" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.2"/>
+        <text x="560" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">BLE 5.3 Multi-Connection (4–6x ECG + CGM)</text>
+
+        <!-- ==================== LEFT COLUMN: SENSORS ==================== -->
+        <!-- Multi-Patient TIDA-010288 -->
+        <rect x="24" y="96" width="242" height="106" rx="12" fill="#ffffff" stroke="#0d9488" stroke-width="2"/>
+        <rect x="24" y="96" width="242" height="28" rx="10" fill="#0d9488"/>
+        <text x="145" y="114" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">Multi-Patient TIDA-010288 (4–6x)</text>
+        <text x="38" y="143" font-size="10.5" font-weight="600" fill="#0f172a">• Simultaneous ER / Triage Grid</text>
+        <text x="38" y="161" font-size="10.5" fill="#334155">• 6-Lead ECG + MSPM0 Edge-AI</text>
+        <text x="38" y="179" font-size="10.5" fill="#334155">• Body Temp (TMP119) + Resp</text>
+
+        <!-- TIDA-010300 Wireless CGM -->
+        <rect x="24" y="218" width="242" height="86" rx="12" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+        <rect x="24" y="218" width="242" height="26" rx="10" fill="#e6fffa" stroke="#0d9488"/>
+        <text x="145" y="235" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">TIDA-010300 Wireless CGM Patch</text>
+        <text x="38" y="263" font-size="10.5" fill="#0f172a">• 2-Ch Electrochemical Glucose AFE</text>
+        <text x="38" y="281" font-size="10.5" fill="#334155">• CC2340R5 BLE 5.3 • 15-Day Coin Cell</text>
+
+        <!-- TIDA-010267 Wired SpO2 -->
+        <rect x="24" y="320" width="242" height="84" rx="12" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+        <text x="145" y="343" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">TIDA-010267 Wired SpO2 Probe</text>
+        <text x="38" y="365" font-size="10.5" fill="#334155">• MSPM0L1306 Pulse Oximeter</text>
+        <text x="38" y="383" font-size="10.5" fill="#334155">• Live Pleth Waveform + %SpO2</text>
+        <line x1="266" y1="362" x2="338" y2="362" stroke="#475569" stroke-width="2" marker-end="url(#${prefix}-arr-slate)"/>
+        <text x="302" y="353" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">UART/USB</text>
+
+        <!-- Barcode/QR Camera + NFC Reader -->
+        <rect x="24" y="422" width="242" height="114" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+        <rect x="24" y="422" width="242" height="26" rx="10" fill="#e0f2fe" stroke="#0284c7"/>
+        <text x="145" y="439" text-anchor="middle" font-size="11" font-weight="700" fill="#0369a1">Clinical Workflow Peripherals</text>
+        <text x="38" y="468" font-size="10.5" font-weight="600" fill="#0f172a">• Barcode/QR Camera Module</text>
+        <text x="48" y="484" font-size="10" fill="#475569">Patient Wristband Auto-Binding</text>
+        <text x="38" y="505" font-size="10.5" font-weight="600" fill="#0f172a">• NFC Badge Reader (TRF7970A)</text>
+        <text x="48" y="521" font-size="10" fill="#475569">Clinician HIPAA RBAC Tap-Login</text>
+
+        <!-- Arrows for Camera & NFC -->
+        <line x1="266" y1="472" x2="338" y2="472" stroke="#0284c7" stroke-width="2" marker-end="url(#${prefix}-arr-sky)"/>
+        <text x="302" y="463" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">MIPI CSI-2</text>
+        <line x1="266" y1="510" x2="338" y2="510" stroke="#475569" stroke-width="2" marker-end="url(#${prefix}-arr-slate)"/>
+        <text x="302" y="501" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">SPI / I2C</text>
+
+        <!-- ==================== CENTER: AM625SIP ==================== -->
+        <rect x="342" y="92" width="436" height="444" rx="14" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+        <!-- SiP Header -->
+        <rect x="342" y="92" width="436" height="44" rx="12" fill="#0f172a"/>
+        <text x="560" y="112" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">TI Sitara™ AM625SIP</text>
+        <text x="560" y="128" text-anchor="middle" font-size="10.5" fill="#94a3b8">System-in-Package • Single Part Number • Compact Handheld PCB</text>
+
+        <!-- Highlighted Green Block: Integrated 512MB LPDDR4 -->
+        <rect x="360" y="148" width="400" height="54" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+        <text x="560" y="170" text-anchor="middle" font-size="12" font-weight="800" fill="#166534">✓ Integrated 512MB LPDDR4 (In-Package w/ Inline ECC)</text>
+        <text x="560" y="188" text-anchor="middle" font-size="10.5" font-weight="600" fill="#15803d">Zero External DDR Routing • Zero Discrete DRAM Sourcing</text>
+
+        <!-- Internal Block: Quad Cortex-A53 -->
+        <rect x="360" y="216" width="194" height="74" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="457" y="236" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Quad Cortex-A53 @ 1.4GHz</text>
+        <text x="457" y="254" text-anchor="middle" font-size="10" fill="#334155">Linux + Qt / LVGL + SQLite</text>
+        <text x="457" y="270" text-anchor="middle" font-size="10" fill="#475569">NEWS2 Analytics • 72h History</text>
+
+        <!-- Internal Block: 3D GPU -->
+        <rect x="566" y="216" width="194" height="74" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <text x="663" y="236" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">3D GPU Accelerator</text>
+        <text x="663" y="254" text-anchor="middle" font-size="10" fill="#334155">Smooth 60fps Multi-Lead UI</text>
+        <text x="663" y="270" text-anchor="middle" font-size="10" fill="#475569">Triage Grid &amp; Fluid Transitions</text>
+
+        <!-- Internal Block: Dual Display DSS -->
+        <rect x="360" y="304" width="194" height="72" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+        <text x="457" y="324" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">Dual Display DSS</text>
+        <text x="457" y="342" text-anchor="middle" font-size="10" fill="#0c4a6e">Primary: OLDI / LVDS</text>
+        <text x="457" y="358" text-anchor="middle" font-size="10" fill="#0c4a6e">Secondary: RGB (Dock Mirror)</text>
+
+        <!-- Internal Block: MIPI CSI-2 + HSM -->
+        <rect x="566" y="304" width="194" height="72" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+        <text x="663" y="324" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">MIPI CSI-2 RX + HSM</text>
+        <text x="663" y="342" text-anchor="middle" font-size="10" fill="#334155">QR Camera / Telemedicine</text>
+        <text x="663" y="358" text-anchor="middle" font-size="10" fill="#991b1b" font-weight="600">FDA / EU CRA Hardware Security</text>
+
+        <!-- Internal Block: Isolated Cortex-M4F (Safety) -->
+        <rect x="360" y="390" width="400" height="74" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+        <text x="560" y="411" text-anchor="middle" font-size="12" font-weight="800" fill="#991b1b">Isolated Cortex-M4F @ 400MHz (Safety Island)</text>
+        <text x="560" y="430" text-anchor="middle" font-size="10.5" fill="#7f1d1d">Independent Clinical Alarm Supervision &amp; Watchdog</text>
+        <text x="560" y="447" text-anchor="middle" font-size="10" font-weight="600" fill="#b91c1c">Hardware Buzzer &amp; LED Bar remain active even if Linux resets</text>
+
+        <!-- Internal Block: Storage & Peripherals -->
+        <rect x="360" y="476" width="400" height="44" rx="8" fill="#f1f5f9" stroke="#94a3b8"/>
+        <text x="560" y="495" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">eMMC 5.1 • OSPI Flash • SDIO • UART • USB 2.0 • SPI/I2C</text>
+        <text x="560" y="511" text-anchor="middle" font-size="9.5" fill="#64748b">A/B OTA Partitioning &amp; Encrypted Patient Database</text>
+
+        <!-- External Storage Box -->
+        <rect x="448" y="562" width="224" height="54" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+        <text x="560" y="584" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">eMMC 5.1 / OSPI Flash</text>
+        <text x="560" y="602" text-anchor="middle" font-size="10" fill="#475569">Linux RootFS + Encrypted Logs</text>
+        <line x1="560" y1="536" x2="560" y2="558" stroke="#475569" stroke-width="2" marker-end="url(#${prefix}-arr-slate)" marker-start="url(#${prefix}-arr-slate)"/>
+
+        <!-- ==================== POWER TREE (BOTTOM) ==================== -->
+        <rect x="24" y="638" width="1072" height="78" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+        <text x="46" y="663" font-size="12" font-weight="800" fill="#065f46">POWER ARCHITECTURE (HANDHELD + DOCKABLE)</text>
+        <rect x="46" y="674" width="290" height="30" rx="6" fill="#ffffff" stroke="#10b981"/>
+        <text x="191" y="693" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">TPS65219 PMIC (AM625SIP Power Tree)</text>
+        <rect x="366" y="674" width="320" height="30" rx="6" fill="#ffffff" stroke="#10b981"/>
+        <text x="526" y="693" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">High-Capacity Li-Ion Battery Pack</text>
+        <rect x="716" y="674" width="356" height="30" rx="6" fill="#ffffff" stroke="#10b981"/>
+        <text x="894" y="693" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">USB-C PD Fast Charging + Bedside Dock Pogo-Pins</text>
+
+        <!-- ==================== RIGHT COLUMN: CONNECTIVITY, DISPLAY & SAFETY ==================== -->
+        <!-- CC3351 -->
+        <rect x="846" y="92" width="250" height="118" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+        <rect x="846" y="92" width="250" height="28" rx="10" fill="#0284c7"/>
+        <text x="971" y="110" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">CC3351 (Wi-Fi 6 + BLE 5.4)</text>
+        <text x="860" y="140" font-size="10.5" font-weight="600" fill="#0f172a">• Multi-Patch BLE Central (4–6x)</text>
+        <text x="860" y="159" font-size="10.5" fill="#334155">• Wi-Fi 6: HL7 / FHIR / MQTT Sync</text>
+        <text x="860" y="178" font-size="10.5" fill="#334155">• WebRTC Telemedicine Video</text>
+        <text x="860" y="197" font-size="10" font-weight="600" fill="#0369a1">TLS 1.3 Encrypted Hospital IT Link</text>
+
+        <line x1="778" y1="152" x2="842" y2="152" stroke="#0284c7" stroke-width="2" marker-end="url(#${prefix}-arr-sky)" marker-start="url(#${prefix}-arr-sky)"/>
+        <text x="810" y="143" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">SDIO/UART</text>
+
+        <!-- Dual Display Output -->
+        <rect x="846" y="232" width="250" height="136" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+        <rect x="846" y="232" width="250" height="28" rx="10" fill="#0369a1"/>
+        <text x="971" y="250" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">Dual-Display Clinical Output</text>
+        <rect x="858" y="270" width="226" height="40" rx="6" fill="#f0f9ff" stroke="#7dd3fc"/>
+        <text x="971" y="287" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0c4a6e">Primary: 5"–7" Medical Touch</text>
+        <text x="971" y="302" text-anchor="middle" font-size="9.5" fill="#0369a1">OLDI / LVDS + I2C Glove Touch</text>
+        <rect x="858" y="318" width="226" height="40" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="971" y="335" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">Secondary: Bedside / OR Dock</text>
+        <text x="971" y="350" text-anchor="middle" font-size="9.5" fill="#64748b">RGB-to-HDMI External Mirroring</text>
+
+        <line x1="778" y1="296" x2="842" y2="296" stroke="#0284c7" stroke-width="2" marker-end="url(#${prefix}-arr-sky)"/>
+        <text x="810" y="287" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">OLDI/LVDS</text>
+        <text x="810" y="310" text-anchor="middle" font-size="9" fill="#475569">+ RGB</text>
+
+        <!-- Independent Safety Alarm Output (Red Path) -->
+        <rect x="846" y="390" width="250" height="114" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.2"/>
+        <rect x="846" y="390" width="250" height="28" rx="10" fill="#dc2626"/>
+        <text x="971" y="408" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">Independent Safety Alarms</text>
+        <text x="860" y="438" font-size="10.5" font-weight="700" fill="#991b1b">• Hardware Piezo Buzzer</text>
+        <text x="860" y="458" font-size="10.5" font-weight="700" fill="#991b1b">• 360° Visual Alarm LED Bar</text>
+        <text x="860" y="480" font-size="10" fill="#7f1d1d">Driven directly by Cortex-M4F</text>
+        <text x="860" y="494" font-size="9.5" font-weight="600" fill="#b91c1c">(Operates even if Linux freezes)</text>
+
+        <line x1="760" y1="428" x2="842" y2="428" stroke="#dc2626" stroke-width="2.5" marker-end="url(#${prefix}-arr-red)"/>
+        <text x="802" y="419" text-anchor="middle" font-size="9.5" font-weight="800" fill="#dc2626">M4F GPIO/PWM</text>
+      </svg>`;
+    }
+
+    // Mount SVGs on load
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('svg-host-am62l').innerHTML = buildAM62LSvg('main-62l');
+      document.getElementById('svg-host-am625sip').innerHTML = buildAM625SIPSvg('main-625');
+      document.getElementById('svg-compare-am62l').innerHTML = buildAM62LSvg('cmp-62l');
+      document.getElementById('svg-compare-am625sip').innerHTML = buildAM625SIPSvg('cmp-625');
+    });
+
+    /**
+     * Tab switching controller
+     */
+    function switchTab(tabId) {
+      const panels = ['am62l', 'am625sip', 'compare', 'device'];
+      panels.forEach((id) => {
+        const panel = document.getElementById(`panel-${id}`);
+        const btn = document.getElementById(`tab-btn-${id}`);
+        if (id === tabId) {
+          panel.classList.remove('hidden');
+          btn.classList.remove('bg-slate-800', 'text-slate-200', 'hover:bg-slate-700');
+          btn.classList.add('bg-teal-500', 'text-slate-950', 'shadow-sm');
+          btn.setAttribute('aria-selected', 'true');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-teal-500', 'text-slate-950', 'shadow-sm');
+          btn.classList.add('bg-slate-800', 'text-slate-200', 'hover:bg-slate-700');
+          btn.setAttribute('aria-selected', 'false');
+        }
+      });
+    }
+
+    /**
+     * Interactive Handheld Mockup: Toggle Arrhythmia Alarm State
+     */
+    function toggleArrhythmiaDemo(isAlert) {
+      const bar = document.getElementById('device-alarm-bar');
+      const banner = document.getElementById('device-ai-banner');
+      const aiText = document.getElementById('ai-text');
+      const aiDot = document.getElementById('ai-dot');
+      const hrVal = document.getElementById('hr-value');
+      const ecgPath = document.getElementById('ecg-path');
+
+      if (isAlert) {
+        bar.classList.add('alarm-active-bar');
+        banner.className = 'px-3 py-1.5 bg-red-950/90 border-b border-red-700 flex items-center justify-between text-[11px]';
+        aiText.textContent = 'MSPM0 Edge-AI: AFib Detected! (M4F Alarm)';
+        aiText.parentElement.className = 'font-semibold text-red-300 flex items-center gap-1.5';
+        aiDot.className = 'w-2 h-2 rounded-full bg-red-500 animate-ping';
+        hrVal.textContent = '134';
+        hrVal.className = 'text-3xl font-bold font-mono-tech text-red-400 leading-none';
+        ecgPath.setAttribute('stroke', '#f87171');
+      } else {
+        bar.classList.remove('alarm-active-bar');
+        banner.className = 'px-3 py-1.5 bg-emerald-950/80 border-b border-emerald-800/60 flex items-center justify-between text-[11px]';
+        aiText.textContent = 'MSPM0 Edge-AI: Normal Sinus Rhythm';
+        aiText.parentElement.className = 'font-semibold text-emerald-300 flex items-center gap-1.5';
+        aiDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        hrVal.textContent = '72';
+        hrVal.className = 'text-3xl font-bold font-mono-tech text-emerald-400 leading-none';
+        ecgPath.setAttribute('stroke', '#10b981');
+      }
+    }
+
+    /**
+     * Interactive Handheld Mockup: Mark Clinical Event button feedback
+     */
+    let toastTimer = null;
+    function markClinicalEvent() {
+      const toast = document.getElementById('event-toast');
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
